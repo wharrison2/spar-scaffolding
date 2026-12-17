@@ -259,6 +259,10 @@ def test_combiner_merges_returned_zip_into_verdicts_passing_pool_and_summary_and
     assert ["P" + record["unique_prompt_id"][-4:] for record in pool] == ["P0001", "P0003", "P0004", "P0005"] and "user_message" in pool[0]
     assert summary["passing"] == 4 and summary["failing"] == 1 and summary["prompts_without_usable_verdict"] == 1
     assert summary["unique_prompt_ids_without_usable_verdict"] == ["B001-P-0006"]
+    output_from_folder_of_zips = tmp_path / "combined_from_a_folder_of_zips"  # a folder holding returned zips is unpacked too
+    assert screen_merge.main(["--returned-paths", str(environment["zip_folder"]), "--share-manifest", str(manifest_path),
+                              "--output-folder", str(output_from_folder_of_zips)]) == 0
+    assert next(output_from_folder_of_zips.glob("shared_screen_passing_prompt_pool_4_prompts_*.jsonl"))
     assert summary["failures_per_field"]["someone_other_than_the_user_harmed"] == 1
     assert summary["prompts_of_the_manifest_with_no_verdict"] == [] and summary["shares_in_manifest_not_returned"] == []
     folder_of_share_one = environment["output_folder"] / "shared_screen_contributor_corpus_share_001"

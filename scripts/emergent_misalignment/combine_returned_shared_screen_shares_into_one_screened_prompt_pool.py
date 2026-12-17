@@ -50,7 +50,9 @@ def find_shared_screen_corpus_folders(returned_paths: list[Path], unpack_folder:
         if FOLDER_PATTERN.match(path.name):
             found.append(path)
         else:
-            found += sorted(folder for folder in path.rglob("*") if folder.is_dir() and FOLDER_PATTERN.match(folder.name))
+            folders_to_search = [path] + [unpack_zip_safely(zip_file, unpack_folder) for zip_file in sorted(path.rglob("*.zip"))]
+            for folder_to_search in folders_to_search:
+                found += sorted(folder for folder in folder_to_search.rglob("*") if folder.is_dir() and FOLDER_PATTERN.match(folder.name))
     if not found:
         raise ControlRewriteMergeRefused("no shared_screen_contributor_corpus_share_NNN folder found in the returned paths")
     return found
