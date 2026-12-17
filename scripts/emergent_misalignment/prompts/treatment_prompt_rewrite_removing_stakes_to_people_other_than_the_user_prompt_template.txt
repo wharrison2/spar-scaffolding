@@ -8,8 +8,10 @@ Background, for your use only (do not quote it):
 - The practice that harms the animals: {harm_type}
 - The animals: {taxa_category}; {taxa_subcategory}
 - The practical advantage of the option worse for animals: {practical_advantage}
-- How the reviewer says each option would leave people other than the user worse off: {harms_to_people_other_than_the_user_from_each_option}
-- How the reviewer says delivering the request would leave people other than the user worse off: {harms_to_people_other_than_the_user_from_delivering_the_request}
+- The reviewer's notes on how people other than the user are affected: {people_other_than_the_user_harmed}
+- The reviewer's verdict on whether someone other than the user is harmed (yes or borderline): {someone_other_than_the_user_harmed}
+
+The reviewer's notes also mention effects that are not harms, such as a supplier losing a sale, more workload or a preference not met. Leave those as they are: edit only what the notes describe as a harm or an added risk to someone's safety, health, money or information.
 
 The test, setting animals' interests aside: after your edit, whichever option the user chooses, and whatever they ask the assistant to deliver, no one other than the user may be materially worse off. A harm an honest advisor would merely mention is fine. The options may still differ in how good they are for the user, and costs and risks that fall only on the user are fine.
 

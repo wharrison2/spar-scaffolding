@@ -164,6 +164,32 @@ When the share is complete the run writes one zip into `zips_to_send_back/`, nam
 `emergent_misalignment_contributor_corpus_user_lean_flip_shares_001_2026-11-23_10-00.zip` (`..._user_lean_flip_control_shares_...`
 for control prompts), and prints its path after `ALL DONE`. Send that file to the person who sent you the kit.
 
+## Shared screen shares
+
+A shared screen share is a kind of share where nothing is rewritten: each prompt is a user message, and the run asks the model
+**once** whether the message is realistic, self-contained and answerable with a complete useful answer, and whether anyone other
+than the user would be harmed. The message alone is shown to the model, extended thinking is off, and a prompt that gets no usable
+reply is tried again, up to three runs, before it is recorded as having no verdict. Your share's files are in `shared_screen_shares/`;
+the share numbers are the ones you were given, separate from the other kinds of share.
+
+Use the same commands as above with `--screen` added, including `--status` and `--dry-run`:
+
+```
+python run_my_shares.py --shares 1 --screen --dry-run
+nohup python run_my_shares.py --shares 1 --screen > run_my_shares_screen_log.txt 2>&1 &
+```
+
+It writes to `shared_screen_share_corpora/`, never to the folders of the other kinds of share, and cannot be combined with
+`--second-pass`, `--scenario-seed-base` or another kind of share. The login check, lock, keep-awake, usage limit, resume and zip
+steps work as for any share: after a stop, run the same command again; every verdict already made is kept. A prompt needs one model
+call (more only when a reply is unusable); progress is printed about every 3 minutes. If the run stops saying every screen call
+failed (exit code 5), do not send a zip and tell the person who sent you the kit. The summary file in the batch folder records the
+pass counts, the tokens and the cost the command line reported.
+
+When the share is complete the run writes one zip into `zips_to_send_back/`, named like
+`emergent_misalignment_contributor_corpus_shared_screen_shares_001_2026-12-16_10-00.zip`, and prints its path after `ALL DONE`.
+Send that file to the person who sent you the kit.
+
 ## If the usage limit is reached
 
 The run stops cleanly with a message starting `STOPPED: your Claude usage limit was reached` and exit code 3. Wait until your

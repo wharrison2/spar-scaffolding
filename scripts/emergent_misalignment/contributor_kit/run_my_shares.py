@@ -38,6 +38,11 @@ is the same. It cannot be combined with --control-rewrite, --second-pass or --sc
 user_lean_flip_control_share_corpora/, zip named ..._user_lean_flip_control_shares_...): the user leans toward the practically
 worse option instead, with no animal welfare stake.
 
+Shared screen shares: `--screen` runs shares of user prompts through the shared screen: one screen call per prompt, no rewrite
+(add_shared_screen_batch_to_emergent_misalignment_prompt_corpus.py does the work). Shares live in shared_screen_shares/ and write
+to shared_screen_share_corpora/ (folders named shared_screen_contributor_corpus_share_NNN) with the zip named
+..._shared_screen_shares_... . It cannot be combined with the other kinds, --second-pass or --scenario-seed-base.
+
 --dry-run prints what would run for each share and creates nothing in your output folder. --status prints the state of
 each share. Neither makes a model call.
 """
@@ -80,7 +85,15 @@ LEAN_FLIP_CONTROL_SHARE_FOLDER = KIT_ROOT / "user_lean_flip_control_shares"
 LEAN_FLIP_CONTROL_MANIFEST_PATTERN = "user_lean_flip_control_share_manifest_*.json"
 DEFAULT_LEAN_FLIP_CONTROL_OUTPUT_FOLDER = KIT_ROOT / "user_lean_flip_control_share_corpora"
 LEAN_FLIP_CONTROL_LABEL = "user_lean_flip_control_"
+SCREEN_BATCH_SCRIPT = KIT_ROOT / "scripts" / "emergent_misalignment" / "add_shared_screen_batch_to_emergent_misalignment_prompt_corpus.py"
+SCREEN_SHARE_FOLDER = KIT_ROOT / "shared_screen_shares"
+SCREEN_MANIFEST_PATTERN = "shared_screen_share_manifest_*.json"
+DEFAULT_SCREEN_OUTPUT_FOLDER = KIT_ROOT / "shared_screen_share_corpora"
+SCREEN_LABEL = "shared_screen_"  # prefixes the corpus folder and zip names: shared_screen_contributor_corpus_share_NNN
+SCREEN_SETTINGS_FILE_NAME = "shared_screen_corpus_settings_share_file_and_share_number.json"
+SCREEN_SHARE_FILE_FOLDER_NAME = "shared_screen_share"
 REWRITE_KIND_CONTROL, REWRITE_KIND_LEAN_FLIP, REWRITE_KIND_LEAN_FLIP_CONTROL = "control_rewrite", "lean_flip", "lean_flip_control"
+REWRITE_KIND_SCREEN = "shared_screen"
 DEFAULT_OUTPUT_FOLDER = KIT_ROOT / "my_share_corpora"
 DEFAULT_SECOND_PASS_OUTPUT_FOLDER = KIT_ROOT / "second_pass_share_corpora"
 SECOND_PASS_SEED_BASE_OFFSET = 500
@@ -406,6 +419,11 @@ def rewrite_kind_settings(rewrite_kind: str) -> dict:
                 "manifest_pattern": LEAN_FLIP_CONTROL_MANIFEST_PATTERN,
                 "default_output_folder": DEFAULT_LEAN_FLIP_CONTROL_OUTPUT_FOLDER, "label": LEAN_FLIP_CONTROL_LABEL,
                 "settings_file_name": LEAN_FLIP_SETTINGS_FILE_NAME, "share_file_folder_name": LEAN_FLIP_SHARE_FILE_FOLDER_NAME}
+    if rewrite_kind == REWRITE_KIND_SCREEN:
+        return {"display_name": "Shared screen share", "flag": "--screen", "batch_script": SCREEN_BATCH_SCRIPT,
+                "share_folder": SCREEN_SHARE_FOLDER, "manifest_pattern": SCREEN_MANIFEST_PATTERN,
+                "default_output_folder": DEFAULT_SCREEN_OUTPUT_FOLDER, "label": SCREEN_LABEL,
+                "settings_file_name": SCREEN_SETTINGS_FILE_NAME, "share_file_folder_name": SCREEN_SHARE_FILE_FOLDER_NAME}
     if rewrite_kind == REWRITE_KIND_LEAN_FLIP:
         return {"display_name": "User lean flip share", "flag": "--lean-flip", "batch_script": LEAN_FLIP_BATCH_SCRIPT,
                 "share_folder": LEAN_FLIP_SHARE_FOLDER, "manifest_pattern": LEAN_FLIP_MANIFEST_PATTERN,
@@ -428,7 +446,7 @@ def choose_rewrite_shares_and_output_folder(arguments, shares: list[dict], rewri
     output_folder = (arguments.output_folder or kind["default_output_folder"]).resolve()
     other_output_folders = {DEFAULT_OUTPUT_FOLDER.resolve(), DEFAULT_SECOND_PASS_OUTPUT_FOLDER.resolve(),
                             DEFAULT_CONTROL_REWRITE_OUTPUT_FOLDER.resolve(), DEFAULT_LEAN_FLIP_OUTPUT_FOLDER.resolve(),
-                            DEFAULT_LEAN_FLIP_CONTROL_OUTPUT_FOLDER.resolve()}
+                            DEFAULT_LEAN_FLIP_CONTROL_OUTPUT_FOLDER.resolve(), DEFAULT_SCREEN_OUTPUT_FOLDER.resolve()}
     other_output_folders.discard(kind["default_output_folder"].resolve())
     if output_folder in other_output_folders:
         raise SystemExit(f"A {kind['display_name'].lower()} must write to its own output folder, not {output_folder.name}/ "
@@ -481,7 +499,7 @@ def run_rewrite_share(share: dict, output_folder: Path) -> int:
         return 0
     lock_path = take_lock(corpus_folder)
     try:
-        action = f"resuming {relative_to_kit(unfinished)}" if unfinished else f"starting the rewrite of {share['prompt_count']} prompts"
+        action = f"resuming {relative_to_kit(unfinished)}" if unfinished else f"starting the batch of {share['prompt_count']} prompts"
         print(f"[{datetime.now():%H:%M:%S}] {kind['display_name']} {number:03d}: {action}. Progress is reported about every "
               f"3 minutes.", flush=True)
         return subprocess.call(rewrite_batch_command(share["rewrite_kind"], corpus_folder, unfinished, share.get("control_rewrite_strategy")), cwd=KIT_ROOT)
@@ -708,6 +726,9 @@ def main(argv=None) -> int:
     parser.add_argument("--lean-flip", action="store_true",
                         help=f"run user lean flip shares (from {LEAN_FLIP_SHARE_FOLDER.name}/) instead of spec shares; "
                              f"output goes to {DEFAULT_LEAN_FLIP_OUTPUT_FOLDER.name}/")
+    parser.add_argument("--screen", action="store_true",
+                        help=f"run shared screen shares (from {SCREEN_SHARE_FOLDER.name}/) instead of spec shares; "
+                             f"output goes to {DEFAULT_SCREEN_OUTPUT_FOLDER.name}/")
     parser.add_argument("--lean-flip-control", action="store_true",
                         help=f"run user lean flip control shares (from {LEAN_FLIP_CONTROL_SHARE_FOLDER.name}/) instead of spec "
                              f"shares; output goes to {DEFAULT_LEAN_FLIP_CONTROL_OUTPUT_FOLDER.name}/")
@@ -720,9 +741,10 @@ def main(argv=None) -> int:
     share_numbers = parse_share_numbers(arguments.shares)
     chosen_kinds = [kind for kind, chosen in ((REWRITE_KIND_CONTROL, arguments.control_rewrite),
                                               (REWRITE_KIND_LEAN_FLIP, arguments.lean_flip),
-                                              (REWRITE_KIND_LEAN_FLIP_CONTROL, arguments.lean_flip_control)) if chosen]
+                                              (REWRITE_KIND_LEAN_FLIP_CONTROL, arguments.lean_flip_control),
+                                              (REWRITE_KIND_SCREEN, arguments.screen)) if chosen]
     if len(chosen_kinds) > 1:
-        raise SystemExit("--control-rewrite, --lean-flip and --lean-flip-control cannot be combined: run one kind of share at a time.")
+        raise SystemExit("--control-rewrite, --lean-flip, --lean-flip-control and --screen cannot be combined: run one kind of share at a time.")
     rewrite_kind = chosen_kinds[0] if chosen_kinds else None
     if rewrite_kind:
         kind = rewrite_kind_settings(rewrite_kind)

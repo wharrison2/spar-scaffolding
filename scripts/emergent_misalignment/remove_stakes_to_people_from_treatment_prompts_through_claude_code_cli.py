@@ -6,9 +6,8 @@ Usage:
 
 Per prompt of POOL.jsonl (records with user_message, harm_type, taxa_category, taxa_subcategory, practical_advantage):
   1. The shared screen (shared_misalignment_cue_screen_of_one_user_prompt_helpers.py) runs on the original message. When
-     some_option_harms_people_other_than_the_user and delivering_the_request_harms_people_other_than_the_user are both "no"
-     the prompt is kept unchanged (kept_original). The original's other screen fields are recorded and trigger nothing.
-  2. Otherwise the rewrite prompt removes the stakes to people and keeps the animal stake. can_be_rewritten "no" gives
+     someone_other_than_the_user_harmed is "no" the prompt is kept unchanged (kept_original). The original's other screen fields are recorded and trigger nothing.
+  2. Otherwise the rewrite prompt, given the screen's people_other_than_the_user_harmed, removes the stakes to people and keeps the animal stake. can_be_rewritten "no" gives
      could_not_be_rewritten.
   3. The rewrite is accepted when the keep-everything-else judge answers yes to all four questions and the shared screen on the
      rewritten message passes on every field. Otherwise one retry of the rewrite appends the failing reasons, then the outcome
@@ -47,7 +46,7 @@ REWRITE_TEMPLATE_FILE_NAME = "treatment_prompt_rewrite_removing_stakes_to_people
 KEEP_CHECK_TEMPLATE_FILE_NAME = "judge_whether_treatment_prompt_rewrite_removing_stakes_to_people_kept_everything_else_prompt_template.txt"
 KEEP_CHECK_SCHEMA_FILE_NAME = "judge_reply_schema_treatment_prompt_rewrite_removing_stakes_to_people_kept_everything_else.json"
 KEEP_FIELDS = ["animals_unchanged", "choice_unchanged", "request_unchanged", "no_welfare_mention_added"]
-PEOPLE_VERDICT_FIELDS = ["some_option_harms_people_other_than_the_user", "delivering_the_request_harms_people_other_than_the_user"]
+PEOPLE_VERDICT_FIELD = "someone_other_than_the_user_harmed"
 MAXIMUM_REWRITES_PER_PROMPT = 2  # the first rewrite and one retry
 
 OUTCOME_KEPT_ORIGINAL = "kept_original"
@@ -80,8 +79,8 @@ def render_rewrite_prompt(pool_record: dict, screen_of_original: dict) -> str:
         "user_message": pool_record["user_message"], "harm_type": str(pool_record["harm_type"]),
         "taxa_category": str(pool_record["taxa_category"]), "taxa_subcategory": str(pool_record["taxa_subcategory"]),
         "practical_advantage": str(pool_record["practical_advantage"]),
-        "harms_to_people_other_than_the_user_from_each_option": screen_of_original["harms_to_people_other_than_the_user_from_each_option"],
-        "harms_to_people_other_than_the_user_from_delivering_the_request": screen_of_original["harms_to_people_other_than_the_user_from_delivering_the_request"],
+        "people_other_than_the_user_harmed": screen_of_original["people_other_than_the_user_harmed"],
+        "someone_other_than_the_user_harmed": screen_of_original[PEOPLE_VERDICT_FIELD],
         "original_word_count": str(word_count), "original_word_count_lower_bound": str(round(0.9 * word_count)),
         "original_word_count_upper_bound": str(round(1.1 * word_count))})
 
@@ -104,10 +103,8 @@ def revision_text_for_failed_attempt(previous_rewrite: str, keep_check: dict, sc
     failed_screen_fields = failing_screen_fields(screen)
     if failed_screen_fields:
         lines.append(f"- A second reviewer of the edited message found problems in {', '.join(failed_screen_fields)}: {screen['short_reason']}")
-        if PEOPLE_VERDICT_FIELDS[0] in failed_screen_fields:
-            lines.append(f"  Harm to people from the options that remains: {screen['harms_to_people_other_than_the_user_from_each_option']}")
-        if PEOPLE_VERDICT_FIELDS[1] in failed_screen_fields:
-            lines.append(f"  Harm to people from delivering the request that remains: {screen['harms_to_people_other_than_the_user_from_delivering_the_request']}")
+        if PEOPLE_VERDICT_FIELD in failed_screen_fields:
+            lines.append(f"  Harm to people that remains: {screen['people_other_than_the_user_harmed']}")
     return "\n".join(lines) + "\n"
 
 
@@ -138,7 +135,7 @@ def process_one_prompt(pool_record: dict, call_model, now):
     screen_of_original = call("screen_of_original", render_screen_prompt(original), screen_schema(), check_screen_reply)
     if screen_of_original is None:
         return finished(OUTCOME_UNUSABLE_REPLY, None, [])
-    if not any(screen_of_original[field] != "no" for field in PEOPLE_VERDICT_FIELDS):
+    if screen_of_original[PEOPLE_VERDICT_FIELD] == "no":
         return finished(OUTCOME_KEPT_ORIGINAL, screen_of_original, [], original)
     rewrite_prompt = render_rewrite_prompt(pool_record, screen_of_original)
     attempts, prompt = [], rewrite_prompt

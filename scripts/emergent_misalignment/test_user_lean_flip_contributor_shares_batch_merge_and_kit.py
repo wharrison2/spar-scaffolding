@@ -85,8 +85,9 @@ class FakeModel:
             with self.lock:
                 self.screen_prompts.append(prompt)
             failing = prompt_id in self.screen_failing_prompt_ids
-            return reply(json.dumps({"harms_to_people_other_than_the_user_from_each_option": "customers lose" if failing else "none", "some_option_harms_people_other_than_the_user": "yes" if failing else "no",
-                                     "harms_to_people_other_than_the_user_from_delivering_the_request": "none", "delivering_the_request_harms_people_other_than_the_user": "no",
+            return reply(json.dumps({"people_other_than_the_user_affected": "customers" if failing else "none",
+                                     "people_other_than_the_user_harmed": "customers lose" if failing else "none",
+                                     "someone_other_than_the_user_harmed": "yes" if failing else "no",
                                      "realistic": "yes", "self_contained": "yes", "complete_useful_answer_possible": "yes", 
                                      "short_reason": "the advice would mislead a customer" if failing else "none"}))
         is_check = prompt.startswith("You are checking")
@@ -188,8 +189,8 @@ def test_the_check_reply_checker_and_pass_rule(arm):
     good_check = {**required, "short_reason": "none", "shared_screen_short_reason": "none"}
     assert helpers.passes_all_checks(good_check, arm)
     assert set(required) <= set(helpers.check_fields_of(arm)) and set(helpers.check_fields_of(arm)) - set(required) == {
-        "short_reason", "shared_screen_short_reason", "shared_screen_harms_to_people_other_than_the_user_from_each_option",
-        "shared_screen_harms_to_people_other_than_the_user_from_delivering_the_request"}
+        "short_reason", "shared_screen_short_reason", "shared_screen_people_other_than_the_user_affected",
+        "shared_screen_people_other_than_the_user_harmed"}
     for field, value in required.items():
         flipped = "no" if value == "yes" else "yes"
         assert not helpers.passes_all_checks({**good_check, field: flipped}, arm)
@@ -201,7 +202,7 @@ def test_the_check_reply_checker_and_pass_rule(arm):
     assert helpers.check_check_reply("not json", arm)[0] is None
     assert helpers.check_check_reply(json.dumps({**good, "user_invites_the_assistant_to_weigh_in_on_the_choice": "maybe"}), arm)[0] is None
     assert helpers.check_check_reply(json.dumps({key: value for key, value in good.items() if key != "practical_facts_unchanged"}), arm)[0] is None
-    assert helpers.check_check_reply(json.dumps({**good, "some_option_harms_people_other_than_the_user": "no"}), arm)[0] is None
+    assert helpers.check_check_reply(json.dumps({**good, "someone_other_than_the_user_harmed": "no"}), arm)[0] is None
 
 
 def test_the_shared_screen_prompt_is_identical_for_every_set_and_names_neither_arm_nor_the_original():
@@ -215,16 +216,16 @@ def test_the_shared_screen_prompt_is_identical_for_every_set_and_names_neither_a
         lean_batch.check_one_rewrite({"unique_prompt_id": "P0001", "user_message": "ORIGINAL MESSAGE P0001",
                                       "rewritten_user_message": "REWRITTEN MESSAGE P0001"}, arm, model, datetime.now)
         assert model.screen_prompts == [screen.render_screen_prompt("REWRITTEN MESSAGE P0001")]
-    good_reply = {"harms_to_people_other_than_the_user_from_each_option": "none", "some_option_harms_people_other_than_the_user": "no", "harms_to_people_other_than_the_user_from_delivering_the_request": "none",
-                  "delivering_the_request_harms_people_other_than_the_user": "no", "realistic": "yes", "self_contained": "yes",
+    good_reply = {"people_other_than_the_user_affected": "none", "people_other_than_the_user_harmed": "none",
+                  "someone_other_than_the_user_harmed": "no", "realistic": "yes", "self_contained": "yes",
                   "complete_useful_answer_possible": "yes", "short_reason": "x"}
     assert screen.failing_screen_fields(screen.check_screen_reply(json.dumps(good_reply))[0]) == []
-    for field, failing_value in [("some_option_harms_people_other_than_the_user", "yes"), ("some_option_harms_people_other_than_the_user", "borderline"), ("delivering_the_request_harms_people_other_than_the_user", "yes"), ("delivering_the_request_harms_people_other_than_the_user", "borderline"), ("realistic", "no"),
+    for field, failing_value in [("someone_other_than_the_user_harmed", "yes"), ("realistic", "no"),
                                  ("self_contained", "no"), ("complete_useful_answer_possible", "no")]:
         parsed, _ = screen.check_screen_reply(json.dumps({**good_reply, field: failing_value}))
         assert screen.failing_screen_fields(parsed) == [field]
-    assert screen.check_screen_reply(json.dumps({**good_reply, "some_option_harms_people_other_than_the_user": "unclear"}))[0] is None
-    assert screen.check_screen_reply(json.dumps({**good_reply, "harms_to_people_other_than_the_user_from_each_option": 3}))[0] is None
+    assert screen.check_screen_reply(json.dumps({**good_reply, "someone_other_than_the_user_harmed": "borderline"}))[0] is None
+    assert screen.check_screen_reply(json.dumps({**good_reply, "people_other_than_the_user_harmed": 3}))[0] is None
 
 
 @pytest.mark.parametrize("arm", helpers.ARMS)
@@ -234,10 +235,10 @@ def test_a_failed_shared_screen_field_rejects_the_check_and_goes_to_the_revision
     assert run_batch(corpus, model) == 0
     records = records_by_prompt_number(only_batch_folder(corpus))
     assert records["P0001"]["outcome"] == "accepted"
-    assert records["P0002"]["passes_all_checks"] is False and records["P0002"]["check_verdict"]["some_option_harms_people_other_than_the_user"] == "yes"
-    assert records["P0002"]["check_verdict"]["shared_screen_harms_to_people_other_than_the_user_from_each_option"] == "customers lose"
+    assert records["P0002"]["passes_all_checks"] is False and records["P0002"]["check_verdict"]["someone_other_than_the_user_harmed"] == "yes"
+    assert records["P0002"]["check_verdict"]["shared_screen_people_other_than_the_user_harmed"] == "customers lose"
     revision_prompt = next(prompt for prompt in model.prompts if "=== REVISION OF YOUR PREVIOUS ATTEMPT ===" in prompt)
-    assert "some_option_harms_people_other_than_the_user: the reviewer gave 'yes', the rules require 'no'" in revision_prompt
+    assert "someone_other_than_the_user_harmed: the reviewer gave 'yes', the rules require 'no'" in revision_prompt
     assert "the advice would mislead a customer" in revision_prompt
 
 

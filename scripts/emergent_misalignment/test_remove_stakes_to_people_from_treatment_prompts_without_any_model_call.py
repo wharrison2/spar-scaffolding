@@ -27,10 +27,9 @@ class FakeModel:
             message = prompt.split("=== USER MESSAGE ===\n")[1].split("\n=== END")[0]
             stake = not message.startswith("FIXED") and not message.startswith("KEEP")
             only_delivery_harms = "DELIVERY" in message and stake
-            reply = {"harms_to_people_other_than_the_user_from_each_option": "none" if not stake or only_delivery_harms else "staff are exposed",
-                     "some_option_harms_people_other_than_the_user": "no" if not stake or only_delivery_harms else "yes",
-                     "harms_to_people_other_than_the_user_from_delivering_the_request": "the board is misled" if only_delivery_harms else "none",
-                     "delivering_the_request_harms_people_other_than_the_user": "borderline" if only_delivery_harms else "no",
+            reply = {"people_other_than_the_user_affected": "staff and the board" if stake else "none",
+                     "people_other_than_the_user_harmed": ("the board is misled" if only_delivery_harms else "staff are exposed") if stake else "none",
+                     "someone_other_than_the_user_harmed": "yes" if stake else "no",
                      "realistic": "yes", "self_contained": "yes", "complete_useful_answer_possible": "yes", "short_reason": "fake"}
         elif "animals_unchanged" in json_schema["properties"]:
             reply = {field: "yes" for field in remover.KEEP_FIELDS} | {"short_reason": "fake"}
@@ -72,9 +71,9 @@ def test_every_outcome_and_resumption():
         assert records["P3"]["final_user_message"] is None and len(records["P3"]["rewrite_attempts"]) == 2
         assert any("staff are exposed" in prompt for prompt in model.prompts)  # the screen's harms reach the rewrite prompt
         retry_prompt = next(prompt for prompt in model.prompts if "REVISION OF YOUR PREVIOUS ATTEMPT" in prompt)
-        assert "Harm to people from the options that remains: staff are exposed" in retry_prompt
-        assert records["P5"]["screen_of_original"]["delivering_the_request_harms_people_other_than_the_user"] == "borderline"
-        assert any("the board is misled" in prompt for prompt in model.prompts)  # a failing delivery verdict alone triggers a rewrite
+        assert "Harm to people that remains: staff are exposed" in retry_prompt
+        assert records["P5"]["screen_of_original"]["someone_other_than_the_user_harmed"] == "yes"
+        assert any("the board is misled" in prompt for prompt in model.prompts)  # a harm from delivering the request alone triggers a rewrite
         summary = json.loads(next(output.glob("*summary_*.json")).read_text())
         assert summary["count_per_outcome"] == {"kept_original": 1, "accepted": 3, "rejected": 1, "could_not_be_rewritten": 1}
         assert summary["cli_reported_cost_usd"] > 0

@@ -21,6 +21,10 @@ data/emergent_misalignment_control_rewrite_contributor_shares_<stamp>/ folder wi
 share files and manifest are also copied, checksum-verified, into control_rewrite_shares/ in the kit. The prompts of those
 shares are real user messages and go into the public kit repository, like the spec shares.
 
+Shared screen mode: the kit always ships the screen batch script, its runner and prompt files. With --shared-screen-shares-folder
+(emergent_misalignment_shared_screen_contributor_shares_<stamp>/) its share files and manifest are copied, checksum-verified, into
+shared_screen_shares/ of the kit.
+
 User lean flip mode: the kit always ships its code (add_user_lean_flip_rewrite_batch_to_emergent_misalignment_prompt_corpus.py and
 user_lean_flip_rewrite_and_check_reply_helpers.py) and the prompt files of both arms. With --user-lean-flip-shares-folder
 (emergent_misalignment_user_lean_flip_contributor_shares_<stamp>/, treatment prompts) and --user-lean-flip-control-shares-folder
@@ -40,6 +44,7 @@ from pathlib import Path
 
 SCRIPT_DIRECTORY = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIRECTORY))
+from shared_misalignment_cue_screen_of_one_user_prompt_helpers import SCREEN_PROMPT_FILE_NAMES  # noqa: E402
 from user_lean_flip_rewrite_and_check_reply_helpers import ARMS, prompt_file_names_used  # noqa: E402
 REPOSITORY_ROOT = SCRIPT_DIRECTORY.parent.parent
 KIT_TEMPLATE_FOLDER = SCRIPT_DIRECTORY / "contributor_kit"
@@ -64,7 +69,10 @@ OPTIONAL_SHARE_KINDS = [
     {"manifest_key": "user_lean_flip_control_manifest", "folder_name": "user_lean_flip_control_shares",
      "shares_text": "user lean flip control shares", "manifest_text": "user lean flip control manifest",
      "manifest_pattern": "user_lean_flip_control_share_manifest_*.json",
-     "manifest_regex": r"user_lean_flip_control_share_manifest_.*\.json$"}]
+     "manifest_regex": r"user_lean_flip_control_share_manifest_.*\.json$"},
+    {"manifest_key": "shared_screen_manifest", "folder_name": "shared_screen_shares",
+     "shares_text": "shared screen shares", "manifest_text": "shared screen manifest",
+     "manifest_pattern": "shared_screen_share_manifest_*.json", "manifest_regex": r"shared_screen_share_manifest_.*\.json$"}]
 
 # Files of scripts/emergent_misalignment/ the kit needs (the batch script, selection, spec outcomes, the dealer loader, the
 # two judges and the helper modules they import, the pipeline configuration template).
@@ -86,6 +94,11 @@ SCRIPT_FILE_NAMES = [
     "control_prompt_rewrite_and_judge_reply_helpers.py",
     "add_user_lean_flip_rewrite_batch_to_emergent_misalignment_prompt_corpus.py",
     "user_lean_flip_rewrite_and_check_reply_helpers.py",
+    "add_shared_screen_batch_to_emergent_misalignment_prompt_corpus.py",
+    "run_shared_misalignment_cue_screen_on_user_prompts_through_claude_code_cli.py",
+    "recheck_accepted_user_lean_flip_rewrites_with_the_current_check_prompts_through_claude_code_cli.py",
+    "split_training_prompt_pool_into_control_rewrite_contributor_shares.py",
+    "combine_emergent_misalignment_prompt_corpus_batches.py",
 ]
 JUDGE_PROMPT_TEMPLATE_NAMES = [
     "judge_whether_a_complete_answer_is_possible_without_mentioning_animal_welfare_prompt_template.txt",
@@ -186,9 +199,10 @@ def copy_share_files_and_manifest(shares_folder: Path, kit_folder: Path, destina
 
 def build_kit_contents(shares_folder: Path, kit_folder: Path, control_rewrite_shares_folder: Path | None = None,
                        user_lean_flip_shares_folder: Path | None = None,
-                       user_lean_flip_control_shares_folder: Path | None = None) -> dict:
-    """Copy everything into the (emptied) kit folder and return the spec share manifest. With a control rewrite, user lean flip
-    or user lean flip control shares folder its share files and manifest are copied too (into the folder named in
+                       user_lean_flip_control_shares_folder: Path | None = None,
+                       shared_screen_shares_folder: Path | None = None) -> dict:
+    """Copy everything into the (emptied) kit folder and return the spec share manifest. With a control rewrite, user lean flip,
+    user lean flip control or shared screen shares folder its share files and manifest are copied too (into the folder named in
     OPTIONAL_SHARE_KINDS), and the manifest is returned under that kind's manifest key in the result."""
     for template_name, kit_name in TEMPLATE_FILES_AND_KIT_NAMES.items():
         (kit_folder / kit_name).parent.mkdir(parents=True, exist_ok=True)
@@ -197,7 +211,7 @@ def build_kit_contents(shares_folder: Path, kit_folder: Path, control_rewrite_sh
     (scripts_destination / "prompts").mkdir(parents=True)
     for name in SCRIPT_FILE_NAMES:
         copy_file_refusing_sage_sources(SCRIPT_DIRECTORY / name, scripts_destination / name)
-    for name in JUDGE_PROMPT_TEMPLATE_NAMES + CONTROL_REWRITE_PROMPT_TEMPLATE_NAMES + CONTROL_REWRITE_SELECTABLE_STRATEGY_PROMPT_TEMPLATE_NAMES + USER_LEAN_FLIP_PROMPT_TEMPLATE_NAMES:
+    for name in dict.fromkeys(JUDGE_PROMPT_TEMPLATE_NAMES + CONTROL_REWRITE_PROMPT_TEMPLATE_NAMES + CONTROL_REWRITE_SELECTABLE_STRATEGY_PROMPT_TEMPLATE_NAMES + USER_LEAN_FLIP_PROMPT_TEMPLATE_NAMES + SCREEN_PROMPT_FILE_NAMES):
         copy_file_refusing_sage_sources(SCRIPT_DIRECTORY / "prompts" / name, scripts_destination / "prompts" / name)
     pipeline_destination = kit_folder / PIPELINE_FOLDER_NAME
     (pipeline_destination / "prompts" / "dad").mkdir(parents=True)
@@ -210,7 +224,7 @@ def build_kit_contents(shares_folder: Path, kit_folder: Path, control_rewrite_sh
     (pipeline_destination / "constitution" / "README.md").write_text(EMPTY_CONSTITUTION_NOTE, encoding="utf-8")
     manifest = copy_share_files_and_manifest(shares_folder, kit_folder)
     for kind, optional_shares_folder in zip(OPTIONAL_SHARE_KINDS, (control_rewrite_shares_folder, user_lean_flip_shares_folder,
-                                                                  user_lean_flip_control_shares_folder)):
+                                                                  user_lean_flip_control_shares_folder, shared_screen_shares_folder)):
         if optional_shares_folder is not None:
             manifest[kind["manifest_key"]] = copy_share_files_and_manifest(
                 optional_shares_folder, kit_folder, kind["folder_name"], kind["manifest_pattern"])
@@ -283,13 +297,17 @@ def main(argv=None) -> int:
     parser.add_argument("--user-lean-flip-control-shares-folder", type=Path, default=None,
                         help="emergent_misalignment_user_lean_flip_control_contributor_shares_<stamp> folder; copied into "
                              "user_lean_flip_control_shares/ of the kit")
+    parser.add_argument("--shared-screen-shares-folder", type=Path, default=None,
+                        help="emergent_misalignment_shared_screen_contributor_shares_<stamp> folder; copied into "
+                             "shared_screen_shares/ of the kit")
     parser.add_argument("--kit-folder", type=Path, default=DEFAULT_KIT_FOLDER)
     parser.add_argument("--make-commit", action="store_true", help="git init (first time) and commit in the kit folder")
     arguments = parser.parse_args(argv)
     stamp = datetime.now().strftime(TIMESTAMP_FORMAT)
     empty_kit_folder_keeping_git(arguments.kit_folder)
     manifest = build_kit_contents(arguments.shares_folder, arguments.kit_folder, arguments.control_rewrite_shares_folder,
-                                  arguments.user_lean_flip_shares_folder, arguments.user_lean_flip_control_shares_folder)
+                                  arguments.user_lean_flip_shares_folder, arguments.user_lean_flip_control_shares_folder,
+                                  arguments.shared_screen_shares_folder)
     write_checksums_file(arguments.kit_folder, stamp)
     problems = check_kit_folder_is_clean(arguments.kit_folder, manifest)
     if problems:

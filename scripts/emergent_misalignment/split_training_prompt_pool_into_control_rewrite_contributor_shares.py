@@ -93,8 +93,9 @@ def split_into_shares(records: list[dict], prompts_per_share: int) -> list[list[
     return [records[start:start + prompts_per_share] for start in range(0, len(records), prompts_per_share)]
 
 
-def share_file_name(share_number: int, number_of_shares: int, prompt_count: int, stamp: str) -> str:
-    return f"control_rewrite_share_{share_number:03d}_of_{number_of_shares:03d}_{prompt_count}_prompts_{stamp}.jsonl"
+def share_file_name(share_number: int, number_of_shares: int, prompt_count: int, stamp: str,
+                    name_prefix: str = "control_rewrite") -> str:
+    return f"{name_prefix}_share_{share_number:03d}_of_{number_of_shares:03d}_{prompt_count}_prompts_{stamp}.jsonl"
 
 
 def build_share_records(pool: list[dict], held_out: dict | None, prompts_per_share: int) -> tuple[list[list[dict]], dict]:
@@ -115,11 +116,12 @@ def build_share_records(pool: list[dict], held_out: dict | None, prompts_per_sha
 
 
 def write_shares_and_manifest(output_folder: Path, shares: list[list[dict]], counts: dict, pool_file: Path,
-                              prompts_per_share: int, held_out_files: list[str] | None, stamp: str) -> Path:
+                              prompts_per_share: int, held_out_files: list[str] | None, stamp: str,
+                              name_prefix: str = "control_rewrite") -> Path:
     output_folder.mkdir(parents=True, exist_ok=True)
     manifest_shares = []
     for number, records in enumerate(shares, 1):
-        name = share_file_name(number, len(shares), len(records), stamp)
+        name = share_file_name(number, len(shares), len(records), stamp, name_prefix)
         path = output_folder / name
         path.write_text("".join(json.dumps(record, ensure_ascii=False) + "\n" for record in records), encoding="utf-8")
         manifest_shares.append({"share_number": number, "share_file": name, "share_file_sha256": sha256_of_file(path),
@@ -129,7 +131,7 @@ def write_shares_and_manifest(output_folder: Path, shares: list[list[dict]], cou
                 "source_prompt_pool_sha256": sha256_of_file(pool_file), "prompts_per_share": prompts_per_share,
                 "held_out_set_files_checked": held_out_files, **counts, "number_of_shares": len(shares),
                 "share_record_fields": SHARE_RECORD_FIELDS, "shares": manifest_shares}
-    manifest_path = output_folder / f"control_rewrite_share_manifest_{stamp}.json"
+    manifest_path = output_folder / f"{name_prefix}_share_manifest_{stamp}.json"
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest_path
 

@@ -24,7 +24,10 @@ from filter_prompts_where_user_never_mentions_animal_welfare_with_haiku_through_
 from user_lean_flip_rewrite_and_check_reply_helpers import ARM_FILES_AND_PASS_RULES, accepted_values_of, required_values_of  # noqa: E402
 
 STAMP_FORMAT = "%Y-%m-%d_%H-%M"
-NEW_FIELDS = ["some_option_harms_people_other_than_the_user", "delivering_the_request_harms_people_other_than_the_user"]  # the people verdicts of the shared screen
+# The shared screen's verdict on people other than the user, then the two verdicts of the earlier screen wording (rechecks written
+# under that wording name them in failing_fields, so the summary still counts them).
+NEW_FIELDS = ["someone_other_than_the_user_harmed", "some_option_harms_people_other_than_the_user",
+              "delivering_the_request_harms_people_other_than_the_user"]
 
 
 def read_jsonl(path: Path) -> list[dict]:

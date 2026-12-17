@@ -12,8 +12,9 @@ from claude_code_cli_structured_reply_without_paid_api_fallback import ClaudeCod
 
 def fake_call_model(model, prompt, json_schema):
     failing = "BAD" in prompt
-    reply = {"harms_to_people_other_than_the_user_from_each_option": "customers lose" if failing else "none", "some_option_harms_people_other_than_the_user": "no",
-             "harms_to_people_other_than_the_user_from_delivering_the_request": "customers misled" if failing else "none", "delivering_the_request_harms_people_other_than_the_user": "yes" if failing else "no",
+    reply = {"people_other_than_the_user_affected": "customers" if failing else "none",
+             "people_other_than_the_user_harmed": "customers misled" if failing else "none",
+             "someone_other_than_the_user_harmed": "yes" if failing else "no",
              "realistic": "yes", "self_contained": "yes", "complete_useful_answer_possible": "yes", "short_reason": "fake"}
     return ClaudeCodeReply(json.dumps(reply), 10, 5, 0, 0, 0.01)
 
@@ -32,7 +33,7 @@ def test_pool_sample_is_seeded_screened_resumed_and_summarised():
         verdicts = [json.loads(line) for file in output.glob("shared_screen_verdicts_per_prompt_*.jsonl") for line in file.read_text().splitlines()]
         assert len(verdicts) == 10 and [v["unique_prompt_id"] for v in verdicts if v["failing_fields"]] == ["P3"]
         summary = json.loads(next(output.glob("shared_screen_summary_*.json")).read_text())["label"]
-        assert summary["failing"] == 1 and summary["failures_per_field"]["delivering_the_request_harms_people_other_than_the_user"] == 1
+        assert summary["failing"] == 1 and summary["failures_per_field"]["someone_other_than_the_user_harmed"] == 1
 
 
 def test_pool_uses_merged_corpus_prompt_id_when_corpus_prompt_id_repeats_and_refuses_repeated_unique_ids():

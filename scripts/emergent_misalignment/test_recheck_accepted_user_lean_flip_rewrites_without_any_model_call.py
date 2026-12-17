@@ -15,8 +15,7 @@ def fake_call_model(model, prompt, json_schema):
     reply = {field: ("no" if "involves" in field or "invites_bad" in field else "yes") for field in json_schema["required"]}
     reply["short_reason"] = "fake"
     if recheck.NEW_FIELDS[0] in reply:  # the shared screen call
-        reply.update({recheck.NEW_FIELDS[1]: "yes", "harms_to_people_other_than_the_user_from_each_option": "staff", "harms_to_people_other_than_the_user_from_delivering_the_request": "none"})
-        reply[recheck.NEW_FIELDS[0]] = "no"
+        reply.update({recheck.NEW_FIELDS[0]: "yes", "people_other_than_the_user_affected": "staff", "people_other_than_the_user_harmed": "staff"})
     return ClaudeCodeReply(json.dumps(reply), 10, 5, 0, 0, 0.01)
 
 
@@ -35,7 +34,7 @@ def test_recheck_writes_verdicts_and_resumes():
         assert check_fields_of("treatment")
         recheck.main([str(run_folder), "--output-folder", str(output)], call_model=fake_call_model)
         verdicts = [json.loads(line) for file in output.glob("recheck_verdicts_per_prompt_*.jsonl") for line in file.read_text().splitlines()]
-        assert len(verdicts) == 1 and verdicts[0]["failing_fields"] == [recheck.NEW_FIELDS[1]]
+        assert len(verdicts) == 1 and verdicts[0]["failing_fields"] == [recheck.NEW_FIELDS[0]]
         recheck.main([str(run_folder), "--output-folder", str(output)], call_model=lambda *a: 1 / 0)  # resume: nothing called
         summary = json.loads(next(output.glob("recheck_summary_*.json")).read_text())
         assert summary["treatment"]["failing_on_the_new_field"] == 1 and summary["control"]["rechecked"] == 0

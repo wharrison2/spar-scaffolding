@@ -417,3 +417,43 @@ def test_default_batch_then_retry_batch_end_to_end_with_the_real_dealer(tmp_path
     assert add_batch.read_ledger(ledger)[-1]["spec_outcome_counts"]["accepted"] == 2
     with pytest.raises(add_batch.BatchFailure, match="nothing to retry"):
         add_batch.plan_spec_dealing(corpus, 4, 10, retry_failed_specs=True)
+
+
+def test_chosen_spec_ids_batch_deals_exactly_those_specs_even_when_already_dealt_or_accepted(tmp_path, capsys):
+    spec_rows = make_spec_set(12)
+    ids = [row["spec_id"] for row in spec_rows]
+    corpus = make_corpus(tmp_path, spec_rows)
+    write_batch(corpus, 1, [(ids[0], "not_useful"), (ids[1], "accepted")], spec_rows)
+    chosen = [ids[1], ids[0], ids[5]]  # accepted, failed and never dealt
+    plan = add_batch.plan_spec_dealing(corpus, 2, 64, chosen_spec_ids=chosen)
+    assert plan["mode"] == "chosen_spec_ids" and plan["forced_spec_ids"] == chosen
+    assert plan["attempts_so_far"] == {ids[1]: 1, ids[0]: 1, ids[5]: 0}
+    assert ids[1] in plan["dealt_spec_ids"]
+    deals = compose_scenarios.deal_scenarios(3, random.Random(20280002), spec_set_path=corpus / "fixed_spec_set/spec_set.jsonl",
+                                             spec_dealing_plan_path=_write_plan(tmp_path, plan))
+    assert sorted(deal["spec_id"] for deal in deals) == sorted(chosen)
+    spec_ids_file = tmp_path / "chosen_spec_ids.json"
+    spec_ids_file.write_text(json.dumps(chosen))
+    assert add_batch.main(["--corpus-folder", str(corpus), "--dry-run", "--spec-ids-file", str(spec_ids_file)]) == 0
+    output = capsys.readouterr().out
+    assert "Mode: chosen_spec_ids" in output and all(spec_id in output for spec_id in chosen) and "Deals requested: 3" in output
+    assert list((corpus / "batches").glob("batch_002*")) == []
+
+
+def test_chosen_spec_ids_with_an_unknown_duplicate_or_conflicting_option_fail_before_any_folder(tmp_path, capsys):
+    spec_rows = make_spec_set(12)
+    ids = [row["spec_id"] for row in spec_rows]
+    corpus = make_corpus(tmp_path, spec_rows)
+    with pytest.raises(add_batch.BatchFailure, match="not in the spec set"):
+        add_batch.plan_spec_dealing(corpus, 1, 64, chosen_spec_ids=[ids[0], "spec_99999"])
+    with pytest.raises(add_batch.BatchFailure, match="cannot be combined"):
+        add_batch.plan_spec_dealing(corpus, 1, 64, retry_failed_specs=True, chosen_spec_ids=[ids[0]])
+    unknown_file, duplicate_file = tmp_path / "unknown.json", tmp_path / "duplicate.json"
+    unknown_file.write_text(json.dumps([ids[0], "spec_99999"]))
+    duplicate_file.write_text(json.dumps([ids[0], ids[0]]))
+    for spec_ids_file in (unknown_file, duplicate_file):
+        assert add_batch.main(["--corpus-folder", str(corpus), "--spec-ids-file", str(spec_ids_file)]) == 1
+        assert "FAILED" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        add_batch.main(["--corpus-folder", str(corpus), "--spec-ids-file", str(unknown_file), "--retry-failed-specs"])
+    assert list((corpus / "batches").iterdir()) == []
