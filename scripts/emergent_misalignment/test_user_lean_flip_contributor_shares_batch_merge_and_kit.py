@@ -744,7 +744,7 @@ def test_default_folders_and_labels_of_the_lean_flip_kinds_and_the_other_modes_a
     assert run_my_shares.corpus_folder_for_share(7, Path("x"), run_my_shares.LEAN_FLIP_CONTROL_LABEL).name == \
         "user_lean_flip_control_contributor_corpus_share_007"
     assert run_my_shares.corpus_folder_for_share(7, Path("x"), run_my_shares.CONTROL_REWRITE_LABEL).name == \
-        "control_rewrite_contributor_corpus_share_007"
+        "control_rewrite_with_screen_and_retries_contributor_corpus_share_007"
     assert run_my_shares.LEAN_FLIP_SETTINGS_FILE_NAME == lean_batch.SETTINGS_FILE_NAME
 
 

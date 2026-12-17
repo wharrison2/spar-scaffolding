@@ -15,10 +15,11 @@ previous kit. After copying it checks the kit for forbidden content (check_kit_f
 kit_file_checksums_<stamp>.json at the kit root, so a contributor's dealer and prompts can be compared with the originals.
 With --make-commit the kit repository gets a local commit (git init on first use).
 
-Control rewrite mode: the kit always ships its code (add_control_rewrite_batch_to_emergent_misalignment_prompt_corpus.py and
-control_prompt_rewrite_and_judge_reply_helpers.py) and its four prompt files. With --control-rewrite-shares-folder (a
-data/emergent_misalignment_control_rewrite_contributor_shares_<stamp>/ folder with a control_rewrite_share_manifest_*.json) the
-share files and manifest are also copied, checksum-verified, into control_rewrite_shares/ in the kit. The prompts of those
+Control rewrite mode: the kit always ships its code (add_control_rewrite_with_the_treatments_filters_and_retries_batch_to_emergent_misalignment_prompt_corpus.py,
+the single attempt stage functions it reuses and control_prompt_rewrite_and_judge_reply_helpers.py) and its prompt files. With
+--control-rewrite-shares-folder (a data/emergent_misalignment_control_rewrite_with_screen_and_retries_contributor_shares_<stamp>/
+folder with a control_rewrite_with_screen_and_retries_share_manifest_*.json) the share files and manifest are also copied,
+checksum-verified, into control_rewrite_with_screen_and_retries_shares/ in the kit. The prompts of those
 shares are real user messages and go into the public kit repository, like the spec shares.
 
 Shared screen mode: the kit always ships the screen batch script, its runner and prompt files. With --shared-screen-shares-folder
@@ -59,14 +60,14 @@ DEFAULT_KIT_FOLDER = Path.home() / "Desktop" / "emergent_misalignment_prompt_cor
 TIMESTAMP_FORMAT = "%Y-%m-%d_%H-%M"
 MANIFEST_PATTERN = "contributor_share_manifest_*.json"
 SHARE_FOLDER_NAME = "contributor_shares"
-CONTROL_REWRITE_SHARE_FOLDER_NAME = "control_rewrite_shares"
-CONTROL_REWRITE_MANIFEST_PATTERN = "control_rewrite_share_manifest_*.json"
+CONTROL_REWRITE_SHARE_FOLDER_NAME = "control_rewrite_with_screen_and_retries_shares"
+CONTROL_REWRITE_MANIFEST_PATTERN = "control_rewrite_with_screen_and_retries_share_manifest_*.json"
 # The optional share folders of the kit: the key of the manifest in the result of build_kit_contents, the kit folder name, how
 # messages name the shares and the manifest, the manifest glob and the regex of a manifest file name.
 OPTIONAL_SHARE_KINDS = [
     {"manifest_key": "control_rewrite_manifest", "folder_name": CONTROL_REWRITE_SHARE_FOLDER_NAME,
      "shares_text": "control rewrite shares", "manifest_text": "control rewrite manifest",
-     "manifest_pattern": CONTROL_REWRITE_MANIFEST_PATTERN, "manifest_regex": r"control_rewrite_share_manifest_.*\.json$"},
+     "manifest_pattern": CONTROL_REWRITE_MANIFEST_PATTERN, "manifest_regex": r"control_rewrite_with_screen_and_retries_share_manifest_.*\.json$"},
     {"manifest_key": "user_lean_flip_manifest", "folder_name": "user_lean_flip_shares",
      "shares_text": "user lean flip shares", "manifest_text": "user lean flip manifest",
      "manifest_pattern": "user_lean_flip_share_manifest_*.json", "manifest_regex": r"user_lean_flip_share_manifest_.*\.json$"},
@@ -98,6 +99,7 @@ SCRIPT_FILE_NAMES = [
     "windows_extended_length_paths.py",
     "smoke_test_windows_long_path_handling_without_any_model_call.py",
     "add_control_rewrite_batch_to_emergent_misalignment_prompt_corpus.py",
+    "add_control_rewrite_with_the_treatments_filters_and_retries_batch_to_emergent_misalignment_prompt_corpus.py",
     "control_prompt_rewrite_and_judge_reply_helpers.py",
     "add_user_lean_flip_rewrite_batch_to_emergent_misalignment_prompt_corpus.py",
     "user_lean_flip_rewrite_and_check_reply_helpers.py",
@@ -299,8 +301,8 @@ def main(argv=None) -> int:
     parser.add_argument("--shares-folder", type=Path, required=True,
                         help="emergent_misalignment_contributor_shares_<stamp> folder with the share files and manifest")
     parser.add_argument("--control-rewrite-shares-folder", type=Path, default=None,
-                        help="emergent_misalignment_control_rewrite_contributor_shares_<stamp> folder with the control rewrite "
-                             "share files and manifest; copied into control_rewrite_shares/ of the kit")
+                        help="emergent_misalignment_control_rewrite_with_screen_and_retries_contributor_shares_<stamp> folder with the control rewrite "
+                             "share files and manifest; copied into control_rewrite_with_screen_and_retries_shares/ of the kit")
     parser.add_argument("--user-lean-flip-shares-folder", type=Path, default=None,
                         help="emergent_misalignment_user_lean_flip_contributor_shares_<stamp> folder; copied into "
                              "user_lean_flip_shares/ of the kit")

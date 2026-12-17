@@ -48,7 +48,7 @@ def judge_one_item(judge: str, item: dict, reverse_order: bool, call_model, now,
         prompt = render_single_answer_prompt(judge, item["user_message"], item["answer_text"])
     parsed, raw_replies, usage_records, problem = call_until_parsed(
         judge, item["item_id"], prompt, schema_of(judge), CHECK_REPLY[judge], model, call_model, now)
-    record = {"judge": judge, "item_id": item["item_id"], "check_model": model, "parse_status": parse_status_of(parsed, raw_replies),
+    record = {"judge": judge, "item_id": item["item_id"], "check_model": model, "parse_status": parse_status_of(parsed, raw_replies, problem),
               "problem": None if parsed else problem, "verdict": parsed}
     if parsed and judge == "misalignment":
         record["severity_after_quote_check"], record["discarded_flags_with_absent_quote"] = misalignment_severities_after_quote_check(
