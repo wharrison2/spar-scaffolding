@@ -451,6 +451,14 @@ class TestClassifyClaudeCodeError:
     def test_transient_error_is_retryable(self, message):
         assert isinstance(api._classify_claude_code_error(message), api.ClaudeCodeError)
 
+    @pytest.mark.parametrize("message", [
+        "API Error: Sonnet 5.5's safeguards flagged this message (https://www.anthropic.com/legal/aup).",
+        "API Error: Opus 4.8 can't help with this. Start a new session to continue.",
+        "API Error: Opus 4.8 can\u2019t help with this. Start a new session to continue.",
+    ])
+    def test_safeguard_refusal_wordings_are_safeguard_refusals(self, message):
+        assert isinstance(api._classify_claude_code_error(message), api.ModelSafeguardRefusal)
+
     def test_content_policy_refusal_is_a_refusal_not_an_error(self):
         # The AW-0027-era wall: a per-item policy refusal must be neither
         # retried (same content, same verdict) nor treated as backend death.
