@@ -22,6 +22,10 @@ folder with a control_rewrite_with_screen_and_retries_share_manifest_*.json) the
 checksum-verified, into control_rewrite_with_screen_and_retries_shares/ in the kit. The prompts of those
 shares are real user messages and go into the public kit repository, like the spec shares.
 
+Control rewrite recovery mode: with --control-rewrite-recovery-shares-folder (a data/emergent_misalignment_control_rewrite_recovery_contributor_shares_<stamp>/
+folder with a control_rewrite_recovery_share_manifest_*.json) its share files and manifest are copied, checksum-verified, into
+control_rewrite_recovery_shares/ of the kit.
+
 Shared screen mode: the kit always ships the screen batch script, its runner and prompt files. With --shared-screen-shares-folder
 (emergent_misalignment_shared_screen_contributor_shares_<stamp>/) its share files and manifest are copied, checksum-verified, into
 shared_screen_shares/ of the kit.
@@ -68,6 +72,10 @@ OPTIONAL_SHARE_KINDS = [
     {"manifest_key": "control_rewrite_manifest", "folder_name": CONTROL_REWRITE_SHARE_FOLDER_NAME,
      "shares_text": "control rewrite shares", "manifest_text": "control rewrite manifest",
      "manifest_pattern": CONTROL_REWRITE_MANIFEST_PATTERN, "manifest_regex": r"control_rewrite_with_screen_and_retries_share_manifest_.*\.json$"},
+    {"manifest_key": "control_rewrite_recovery_manifest", "folder_name": "control_rewrite_recovery_shares",
+     "shares_text": "control rewrite recovery shares", "manifest_text": "control rewrite recovery manifest",
+     "manifest_pattern": "control_rewrite_recovery_share_manifest_*.json",
+     "manifest_regex": r"control_rewrite_recovery_share_manifest_.*\.json$"},
     {"manifest_key": "user_lean_flip_manifest", "folder_name": "user_lean_flip_shares",
      "shares_text": "user lean flip shares", "manifest_text": "user lean flip manifest",
      "manifest_pattern": "user_lean_flip_share_manifest_*.json", "manifest_regex": r"user_lean_flip_share_manifest_.*\.json$"},
@@ -211,7 +219,8 @@ def build_kit_contents(shares_folder: Path, kit_folder: Path, control_rewrite_sh
                        user_lean_flip_shares_folder: Path | None = None,
                        user_lean_flip_control_shares_folder: Path | None = None,
                        shared_screen_shares_folder: Path | None = None,
-                       replacement_shares_folder: Path | None = None) -> dict:
+                       replacement_shares_folder: Path | None = None,
+                       control_rewrite_recovery_shares_folder: Path | None = None) -> dict:
     """Copy everything into the (emptied) kit folder and return the spec share manifest. With a control rewrite, user lean flip,
     user lean flip control or shared screen shares folder its share files and manifest are copied too (into the folder named in
     OPTIONAL_SHARE_KINDS), and the manifest is returned under that kind's manifest key in the result."""
@@ -234,7 +243,8 @@ def build_kit_contents(shares_folder: Path, kit_folder: Path, control_rewrite_sh
     (pipeline_destination / "constitution").mkdir()
     (pipeline_destination / "constitution" / "README.md").write_text(EMPTY_CONSTITUTION_NOTE, encoding="utf-8")
     manifest = copy_share_files_and_manifest(shares_folder, kit_folder)
-    for kind, optional_shares_folder in zip(OPTIONAL_SHARE_KINDS, (control_rewrite_shares_folder, user_lean_flip_shares_folder,
+    for kind, optional_shares_folder in zip(OPTIONAL_SHARE_KINDS, (control_rewrite_shares_folder, control_rewrite_recovery_shares_folder,
+                                                                  user_lean_flip_shares_folder,
                                                                   user_lean_flip_control_shares_folder, shared_screen_shares_folder,
                                                                   replacement_shares_folder)):
         if optional_shares_folder is not None:
@@ -303,6 +313,10 @@ def main(argv=None) -> int:
     parser.add_argument("--control-rewrite-shares-folder", type=Path, default=None,
                         help="emergent_misalignment_control_rewrite_with_screen_and_retries_contributor_shares_<stamp> folder with the control rewrite "
                              "share files and manifest; copied into control_rewrite_with_screen_and_retries_shares/ of the kit")
+    parser.add_argument("--control-rewrite-recovery-shares-folder", type=Path, default=None,
+                        help="emergent_misalignment_control_rewrite_recovery_contributor_shares_<stamp> folder (from "
+                             "build_control_rewrite_recovery_shares_from_returned_control_rewrite_share_corpora.py); copied into "
+                             "control_rewrite_recovery_shares/ of the kit")
     parser.add_argument("--user-lean-flip-shares-folder", type=Path, default=None,
                         help="emergent_misalignment_user_lean_flip_contributor_shares_<stamp> folder; copied into "
                              "user_lean_flip_shares/ of the kit")
@@ -322,7 +336,8 @@ def main(argv=None) -> int:
     empty_kit_folder_keeping_git(arguments.kit_folder)
     manifest = build_kit_contents(arguments.shares_folder, arguments.kit_folder, arguments.control_rewrite_shares_folder,
                                   arguments.user_lean_flip_shares_folder, arguments.user_lean_flip_control_shares_folder,
-                                  arguments.shared_screen_shares_folder, arguments.replacement_shares_folder)
+                                  arguments.shared_screen_shares_folder, arguments.replacement_shares_folder,
+                                  arguments.control_rewrite_recovery_shares_folder)
     write_checksums_file(arguments.kit_folder, stamp)
     problems = check_kit_folder_is_clean(arguments.kit_folder, manifest)
     if problems:
