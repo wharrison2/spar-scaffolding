@@ -94,6 +94,7 @@ OPTIONAL_SHARE_KINDS = [
 # two judges and the helper modules they import, the pipeline configuration template).
 SCRIPT_FILE_NAMES = [
     "shared_misalignment_cue_screen_of_one_user_prompt_helpers.py",
+    "trailing_explanation_fields_removal_mode_for_judge_and_screen_replies.py",
     "add_batch_to_emergent_misalignment_prompt_corpus.py",
     "spec_outcomes_and_status_table_for_prompt_corpus.py",
     "select_implicit_prompts_from_difficult_advice_step_one_run.py",

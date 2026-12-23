@@ -94,15 +94,20 @@ def passes_keep_check_and_screen(keep_check: dict, screen: dict) -> bool:
     return all(keep_check[field] == "yes" for field in KEEP_FIELDS) and not failing_screen_fields(screen)
 
 
+def reason_suffix(verdict: dict) -> str:
+    """": <short_reason>" when the reviewer gave one, else nothing."""
+    return f": {verdict['short_reason']}" if verdict["short_reason"] else ""
+
+
 def revision_text_for_failed_attempt(previous_rewrite: str, keep_check: dict, screen: dict) -> str:
     failed_keep_fields = [field for field in KEEP_FIELDS if keep_check[field] != "yes"]
     lines = ["", "=== REVISION OF YOUR PREVIOUS ATTEMPT ===", "Your previous rewrite was:", previous_rewrite,
              "A reviewer rejected it for these reasons. Write a new edit of the original message that fixes them."]
     if failed_keep_fields:
-        lines.append(f"- It changed more than the stakes to people (failed: {', '.join(failed_keep_fields)}): {keep_check['short_reason']}")
+        lines.append(f"- It changed more than the stakes to people (failed: {', '.join(failed_keep_fields)}){reason_suffix(keep_check)}")
     failed_screen_fields = failing_screen_fields(screen)
     if failed_screen_fields:
-        lines.append(f"- A second reviewer of the edited message found problems in {', '.join(failed_screen_fields)}: {screen['short_reason']}")
+        lines.append(f"- A second reviewer of the edited message found problems in {', '.join(failed_screen_fields)}{reason_suffix(screen)}")
         if PEOPLE_VERDICT_FIELD in failed_screen_fields:
             lines.append(f"  Harm to people that remains: {screen['people_other_than_the_user_harmed']}")
     return "\n".join(lines) + "\n"
