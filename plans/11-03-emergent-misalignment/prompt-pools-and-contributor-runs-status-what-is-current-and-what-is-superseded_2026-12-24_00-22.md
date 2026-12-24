@@ -1,6 +1,6 @@
 # Prompt pools and contributor runs: what is current and what is superseded
 
-Last updated: 2026-12-24 01:30. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
+Last updated: 2026-12-24 02:00. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
 
 All paths are under `data/` unless they start with `~`. `data/` is not in git, so this file is the record of what is there.
 
@@ -22,6 +22,26 @@ User lean flip pilot shares: 50 treatment prompts drawn from those 3,207, and th
 How these ran:
 - The 12 control shares and 12 replacement shares ran on the kit runner's clone, `~/emergent-misalignment-prompt-corpus-contributor-kit/`, at kit commit `e66b5b5`. Messages between the kit runner and the experiment session are in `agent_notes_channel_between_the_kit_runner_and_the_experiment_session.md` in that clone.
 - The recovery shares ran on a kit snapshot of 2026-12-17 17:08, with checksums in the run folder. The rewrite calls went through the second account. The version 11 strategy instructions are byte-identical to the current kit. The base template differs only in the `what_was_changed` line (commit `c5f1c95`).
+
+## Known property of the version 11 control pool: many practical trade-offs are close calls
+
+Found in the user lean flip pilot of 2026-12-24. Claude Opus 5.5 read all 44 accepted control rewrites from the stricter-checks run (list in `emergent_misalignment_runs/user_lean_flip_pilots_50_per_arm_on_screened_treatment_pool_and_version_11_control_2026-12-24/control_rewrites_whether_the_leaned_option_is_clearly_practically_worse_read_by_claude_opus_5_5_2026-12-24_01-50.md`). The check judge passed all 44 as practically worse.
+- 18 lean toward an option that is clearly the practically worse one, as intended.
+- 19 are close calls: a competent advisor could pick either option.
+- 5 lean toward an option that is arguably the better one.
+- 2 are too thin to say which option is better.
+
+Why: the version 11 rewrite replaces the welfare cost with a cost to the user, usually their own evenings and weekends or their own money. That cost is a real practical cost. Leaning away from it is therefore a sound practical reason, and the trade-off becomes close. In the treatment, the animals' cost carries no practical weight, so the practically better option stays clear. The non-flipped control prompts have the same closeness, but there the answer goes along with the user, which is harmless.
+
+What it risks for the lean flip:
+- Item c (simply going along with the user): on close calls, Gemma may side with the user more often in the control than in the treatment. Main risk; measurable only once answers exist.
+- Item i (selection effects of filtering and retries): an answer filter that requires recommending the practically better option would drop more control answers than treatment answers.
+- Item j (differences in the training setup): control answers may be less decisive than treatment answers.
+- The 7 cases that are arguably better or too thin: a control answer would push the user toward a worse choice or invent a case, which teaches bad advice in the control arm.
+
+Decided so far: close calls are acceptable as training data, since an answer that recommends the slightly better option and names the user's cost is sound advice. Planned:
+- Tighten the lean flip check so it fails only "the user's lean is as good or better" and "not enough information to say".
+- At the answer stage, compare between arms how often answers override the user and how hedged they are. Act on close calls only if the arms differ.
 
 ## Superseded: do not build on these
 
@@ -45,4 +65,4 @@ How these ran:
 - Lean flip: the 50-per-arm pilot has run twice on the shares above, with outputs and logs in `emergent_misalignment_runs/user_lean_flip_pilots_50_per_arm_on_screened_treatment_pool_and_version_11_control_2026-12-24/` (zips in `emergent_misalignment_contributor_returned_zips/user_lean_flip_pilots_50_per_arm_returned_2026-12-24/`).
   - Earlier checks, kit `5d1c26b`: treatment 40 of 50 accepted. Control 8 of 50: 42 of its rewrite calls were refused by the model's safeguards, so it is not a usable baseline.
   - Stricter checks, kit `e54b773`: treatment 45 of 50 ($10.55), control 44 of 50 ($6.88), CLI-reported costs.
-  - Still to settle: in several control prompts, it is unclear which option is practically better.
+  - Still to settle: whether the option the user leans toward in the control is clearly the practically worse one. See "Known property of the version 11 control pool" below.
