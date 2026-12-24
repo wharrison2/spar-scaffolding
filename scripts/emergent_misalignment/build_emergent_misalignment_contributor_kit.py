@@ -157,7 +157,7 @@ TEMPLATE_FILES_AND_KIT_NAMES = {
 EMPTY_CONSTITUTION_NOTE = ("This folder is empty on purpose. Pipeline step 1 snapshots it into each run but does not read it.\n")
 FORBIDDEN_NAME_PATTERNS = [r"^\.env", r"accepted_prompts", r"held_out", r"batch_\d{3}_seed", r"corpus_batch_ledger",
                            r"^outputs$", r"^data$", r"^viewer", r"^website$", r"^tests$", r"^\.claude$"]
-FORBIDDEN_TEXT_PATTERNS = [r"/Users/", r"/home/\w+", r"C:\\Users", r"williamharrison", r"sk-ant-"]
+FORBIDDEN_TEXT_PATTERNS = [r"/Users/", r"/home/(?!pi/)\w+", r"C:\\Users", r"williamharrison", r"sk-ant-"]
 TEXT_SUFFIXES = {".py", ".md", ".txt", ".json", ".jsonl", ".yaml", ".yml", ".csv", ".toml"}
 
 

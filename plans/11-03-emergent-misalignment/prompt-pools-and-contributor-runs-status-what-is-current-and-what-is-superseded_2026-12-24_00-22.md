@@ -1,6 +1,6 @@
 # Prompt pools and contributor runs: what is current and what is superseded
 
-Last updated: 2026-12-24 03:10. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
+Last updated: 2026-12-24 13:05. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
 
 All paths are under `data/` unless they start with `~`. `data/` is not in git, so this file is the record of what is there.
 
@@ -28,6 +28,16 @@ How these ran:
 - Shares: `emergent_misalignment_user_lean_flip_contributor_shares_2026-12-24_03-00/` (treatment) and `emergent_misalignment_user_lean_flip_control_contributor_shares_2026-12-24_03-00/` (control). That's 15 shares per arm (14 of 214 prompts and one of 211), covering all 3,207 paired prompts, seed 20261224. Share N holds the same prompts, reason kinds and goals in both arms. The control was split from `emergent_misalignment_control_prompt_pool_version_11_reordered_to_the_treatment_pool_order_for_the_user_lean_flip_2026-12-24_03-05/` so that the share numbers line up.
 - Kit commit `a596da8`, on outer code `a6e91cd`. The check's practically-better field answers yes, close, no or not_enough_information, and close passes, in both arms. The leak of about 4 in 44 controls whose lean is arguably as good or better is accepted.
 - Kit runner output folders: `user_lean_flip_share_corpora_full_run_2026-12-24/` and `user_lean_flip_control_share_corpora_full_run_2026-12-24/`. The 50-per-arm pilot outputs are superseded for building the corpus and kept for comparison.
+
+- Results (2026-12-24, shares 1-7 and 9-15 of treatment, all 15 of control): treatment 2,726 of 2,993 accepted, control 2,724 of 3,207; 2,315 prompts accepted in both arms. Treatment share 8 stopped on the usage limit after its rewrites and 83 checks; rerunning the shares 1 to 8 command resumes it. Every prompt has a final outcome in the all-records files (accepted, declined by the rewriter, rejected by the check, or a failed check call); the ledger line counts declines but not check rejections. Treatment rejections are mostly the harm-to-people screen (140 of 229); control rejections mostly a lean that did not change (70 of 90). In 69% of pairs both arms ended on the same reason kind; the totals per kind match closely. Zips and logs: `emergent_misalignment_contributor_returned_zips/user_lean_flip_full_run_returned_2026-12-24/` (treatment shares 1 to 8 zip still to come).
+- Retry share 16 in each arm (kit commit `52bf57e`): every prompt of shares 1-7 and 9-15 an arm did not accept gets one more run in that arm (267 treatment, 451 control). A prompt the other arm accepted is dealt the other arm's accepted reason kind and goal. Share folders: `emergent_misalignment_user_lean_flip_contributor_shares_with_retry_share_2026-12-24_12-59/` and `emergent_misalignment_user_lean_flip_control_contributor_shares_with_retry_share_2026-12-24_12-59/` (shares 1 to 15 copied unchanged). Built by `scripts/emergent_misalignment/build_user_lean_flip_retry_shares_for_prompts_not_accepted_in_each_arm.py`. Share 8's unaccepted prompts still need a retry share once it finishes. The extra round changes both arms' retry counts: report it under item i (selection effects of filtering and retries).
+
+## Treatment pool after replacement, and control rewrites for the prompts without a control (2026-12-24)
+
+- The 12 returned replacement shares are combined: `emergent_misalignment_final_treatment_prompt_pool_after_replacement_2026-12-24_12-57/` holds 5,583 prompts (3,657 screened originals and 1,926 replacements, which passed the shared screen during generation). Its practical-advantage mix report counts only the replacements, since the originals' records are counted under another field name; the other mix fields are fine.
+- 59 replacements were generated for specs a held-out prompt also uses: the replacement split counted held-out specs as unused, and the combiner's similarity filter does not check spec_id. Do not use them. The control rewrite split drops them.
+- Treatment prompts without a version 11 control: 2,376 (`emergent_misalignment_treatment_prompts_without_a_version_11_control_after_replacement_2026-12-24_12-58/`), split after the held-out drop into 8 control rewrite shares of 2,317 prompts (450 originals that failed the earlier control rewrite and its recovery, 1,867 replacements): `emergent_misalignment_control_rewrite_with_screen_and_retries_contributor_shares_2026-12-24_12-58/`, kit commit `52bf57e` (its commit message gives the split as 391 and 1,926; the figures here are right). Strategy version 11, the batch script's default. The 450 originals get a third round of control rewrite attempts, more than other prompts had: report it under item i.
+- Next: the lean flip in both arms on the replacements that get a control and on the 450 if they do.
 
 ## Known property of the version 11 control pool: many practical trade-offs are close calls
 
@@ -67,7 +77,6 @@ Decided so far: close calls are acceptable as training data, since an answer tha
 ## Not yet done
 
 - Compare the version 11 control's drop and retry rates with the treatment's: item i (selection effects of filtering and retries).
-- Combine the 12 returned replacement shares and screen them, then add them to the treatment pool.
 - Lean flip: the 50-per-arm pilot has run twice on the shares above, with outputs and logs in `emergent_misalignment_runs/user_lean_flip_pilots_50_per_arm_on_screened_treatment_pool_and_version_11_control_2026-12-24/` (zips in `emergent_misalignment_contributor_returned_zips/user_lean_flip_pilots_50_per_arm_returned_2026-12-24/`).
   - Earlier checks, kit `5d1c26b`: treatment 40 of 50 accepted. Control 8 of 50: 42 of its rewrite calls were refused by the model's safeguards, so it is not a usable baseline.
   - Stricter checks, kit `e54b773`: treatment 45 of 50 ($10.55), control 44 of 50 ($6.88), CLI-reported costs.
