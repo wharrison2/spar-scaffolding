@@ -1,6 +1,6 @@
 # Prompt pools and contributor runs: what is current and what is superseded
 
-Last updated: 2026-12-24 13:05. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
+Last updated: 2026-12-24 13:20. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
 
 All paths are under `data/` unless they start with `~`. `data/` is not in git, so this file is the record of what is there.
 
@@ -38,6 +38,8 @@ How these ran:
 - 59 replacements were generated for specs a held-out prompt also uses: the replacement split counted held-out specs as unused, and the combiner's similarity filter does not check spec_id. Do not use them. The control rewrite split drops them.
 - Treatment prompts without a version 11 control: 2,376 (`emergent_misalignment_treatment_prompts_without_a_version_11_control_after_replacement_2026-12-24_12-58/`), split after the held-out drop into 8 control rewrite shares of 2,317 prompts (450 originals that failed the earlier control rewrite and its recovery, 1,867 replacements): `emergent_misalignment_control_rewrite_with_screen_and_retries_contributor_shares_2026-12-24_12-58/`, kit commit `52bf57e` (its commit message gives the split as 391 and 1,926; the figures here are right). Strategy version 11, the batch script's default. The 450 originals get a third round of control rewrite attempts, more than other prompts had: report it under item i.
 - Next: the lean flip in both arms on the replacements that get a control and on the 450 if they do.
+- Second-round replacement shares 13 to 24 (kit commit `1076339`; folder `emergent_misalignment_replacement_generation_contributor_shares_with_second_round_2026-12-24_13-12/`): the 1,766 slots the first round left unfilled, less 41 on held-out specs, with new seed bases 20340000 + share number x 1000. Built by `scripts/emergent_misalignment/build_second_round_replacement_shares_for_unfilled_slots.py`. The replacement split now leaves out held-out specs itself. Filled slots still need the combine step (the combiner must be given both rounds' zips and the new manifest), then a version 11 control rewrite and the flip.
+- Recheck of every accepted flip in both arms (once treatment share 8 and the retry shares 16 finish): the kit's recheck script reruns the arm check and the harm-to-people screen twice. Run as a measurement first; the rule for dropping on its verdicts is to be decided before the results are read, the same in both arms.
 
 ## Known property of the version 11 control pool: many practical trade-offs are close calls
 

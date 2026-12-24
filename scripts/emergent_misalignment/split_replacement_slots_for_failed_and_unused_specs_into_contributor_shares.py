@@ -8,7 +8,8 @@ every slot of a share with the step 1 pipeline, screens what passes the gate, an
 
 Inputs: --screen-verdicts-file (shared_screen_verdicts_of_every_prompt_*.jsonl of the combiner of the shared screen shares),
 --prompt-pool-file (the pool that was screened) and --fixed-spec-set-file. A pool prompt with no spec_id, or a spec_id outside the
-fixed spec set, is refused.
+fixed spec set, is refused. No slot is made for a spec that a held-out prompt uses (<--corpus-folder>/held_out_set/); the run
+refuses when no held-out file can be read.
 
 Shares: slots go round-robin within each subcategory (stored spec order, slot 0 before slot 1), the turn carried on from one
 subcategory to the next, so shares differ in size by at most one and keep the category and subcategory balance (the rule of
@@ -37,6 +38,9 @@ from add_replacement_batch_to_emergent_misalignment_prompt_corpus import (  # no
     SCENARIO_SEED_BASE_OF_SHARE_ZERO, SCENARIO_SEED_BASE_STEP_PER_SHARE, SLOT_RECORD_SPEC_FIELDS, slot_id_of)
 from split_remaining_specs_into_contributor_shares import (  # noqa: E402
     DEFAULT_OUTPUT_PARENT, split_specs_into_shares)
+from add_batch_to_emergent_misalignment_prompt_corpus import DEFAULT_CORPUS_FOLDER  # noqa: E402
+from filter_near_duplicate_and_held_out_similar_prompts_from_combined_snapshot import (  # noqa: E402
+    HeldOutSetUnreadable, read_held_out_records)
 
 TIMESTAMP_FORMAT = "%Y-%m-%d_%H-%M"
 DEFAULT_SLOTS_PER_SHARE = 300
@@ -70,8 +74,9 @@ def prompt_passes_screen(verdict: dict | None) -> bool:
 
 
 def build_slots(pool: list[dict], screen_verdicts: list[dict], spec_rows: list[dict],
-                include_unused_specs: bool = True) -> list[dict]:
-    """Slot records (spec fields, slot_id, slot_index, slot_reason, replaced_unique_prompt_id) in fixed spec set order, slot 0 first."""
+                include_unused_specs: bool = True, held_out_spec_ids: frozenset = frozenset()) -> list[dict]:
+    """Slot records (spec fields, slot_id, slot_index, slot_reason, replaced_unique_prompt_id) in fixed spec set order, slot 0 first.
+    Specs in held_out_spec_ids get no slot."""
     spec_by_id = {row["spec_id"]: row for row in spec_rows}
     verdict_by_prompt = {record["unique_prompt_id"]: record for record in screen_verdicts}
     slot_reasons_by_spec: dict[str, list[tuple[str, str | None]]] = {}
@@ -92,6 +97,8 @@ def build_slots(pool: list[dict], screen_verdicts: list[dict], spec_rows: list[d
                 slot_reasons_by_spec[row["spec_id"]] = [(REASON_UNUSED_SPEC, None)] * SLOTS_PER_UNUSED_SPEC
     slots = []
     for row in spec_rows:
+        if row["spec_id"] in held_out_spec_ids:
+            continue
         for slot_index, (reason, replaced_identifier) in enumerate(slot_reasons_by_spec.get(row["spec_id"], [])):
             slots.append({**{field: row[field] for field in SLOT_RECORD_SPEC_FIELDS},
                           "slot_id": slot_id_of(row["spec_id"], slot_index), "slot_index": slot_index,
@@ -154,13 +161,15 @@ def main(argv=None) -> int:
     parser.add_argument("--do-not-include-unused-specs", action="store_true",
                         help="make slots only for pool prompts that failed the screen, none for specs with no prompt in the pool")
     parser.add_argument("--slots-per-share", type=int, default=DEFAULT_SLOTS_PER_SHARE)
+    parser.add_argument("--corpus-folder", type=Path, default=DEFAULT_CORPUS_FOLDER, help="holds held_out_set/")
     parser.add_argument("--output-parent-folder", type=Path, default=DEFAULT_OUTPUT_PARENT)
     parser.add_argument("--dry-run", action="store_true", help="print the plan; write nothing")
     arguments = parser.parse_args(argv)
     try:
+        held_out_spec_ids = frozenset(record.get("spec_id") for record in read_held_out_records(arguments.corpus_folder)[0]) - {None}
         slots = build_slots(read_jsonl(arguments.prompt_pool_file), read_jsonl(arguments.screen_verdicts_file),
-                            read_jsonl(arguments.fixed_spec_set_file), not arguments.do_not_include_unused_specs)
-    except ReplacementSplitRefused as error:
+                            read_jsonl(arguments.fixed_spec_set_file), not arguments.do_not_include_unused_specs, held_out_spec_ids)
+    except (ReplacementSplitRefused, HeldOutSetUnreadable) as error:
         print(f"REFUSING TO RUN: {error}", file=sys.stderr)
         return 1
     if not slots:

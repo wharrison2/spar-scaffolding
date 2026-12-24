@@ -94,11 +94,20 @@ def test_slots_come_from_failed_and_unverdicted_pool_prompts_and_two_per_unused_
         replacement_splitter.build_slots([{**POOL[0], "spec_id": "spec_99999"}], VERDICTS, SPEC_ROWS)
 
 
+UNRELATED_HELD_OUT = [{"corpus_prompt_id": "H-1", "spec_id": "spec_99998", "user_message": "an unrelated held-out prompt"}]
+
+
+def test_specs_used_by_held_out_prompts_get_no_slot():
+    slots = replacement_splitter.build_slots(POOL, VERDICTS, SPEC_ROWS, held_out_spec_ids=frozenset({"spec_00001", "spec_00004"}))
+    assert [slot["slot_id"] for slot in slots] == ["spec_00002_slot_0", "spec_00003_slot_0", "spec_00005_slot_0", "spec_00005_slot_1"]
+
+
 def test_splitter_writes_balanced_shares_with_distinct_seed_bases_and_a_manifest(tmp_path, capsys):
     pool_path, verdicts_path = write_jsonl(tmp_path / "pool.jsonl", POOL), write_jsonl(tmp_path / "verdicts.jsonl", VERDICTS)
     spec_path = write_jsonl(tmp_path / "specs.jsonl", SPEC_ROWS)
     arguments = ["--screen-verdicts-file", str(verdicts_path), "--prompt-pool-file", str(pool_path), "--fixed-spec-set-file",
-                 str(spec_path), "--slots-per-share", "3", "--output-parent-folder", str(tmp_path / "out")]
+                 str(spec_path), "--corpus-folder", str(make_corpus_with_held_out(tmp_path, UNRELATED_HELD_OUT)),
+                 "--slots-per-share", "3", "--output-parent-folder", str(tmp_path / "out")]
     assert replacement_splitter.main(arguments + ["--dry-run"]) == 0 and not (tmp_path / "out").exists()
     assert replacement_splitter.main(arguments) == 0
     folder = next((tmp_path / "out").iterdir())
@@ -114,11 +123,11 @@ def test_splitter_writes_balanced_shares_with_distinct_seed_bases_and_a_manifest
         records = replacement_splitter.read_jsonl(folder / share["share_file"])
         assert {record["scenario_seed_base"] for record in records} == {share["scenario_seed_base"]}
         assert share["share_file_sha256"] == replacement_splitter.sha256_of_file(folder / share["share_file"])
-    assert replacement_splitter.main(arguments[:6] + ["--do-not-include-unused-specs", "--dry-run"]) == 0
+    assert replacement_splitter.main(arguments[:8] + ["--do-not-include-unused-specs", "--dry-run"]) == 0
     assert "3 slots" in capsys.readouterr().out.splitlines()[-2]
     all_passing = write_jsonl(tmp_path / "all_pass.jsonl", [screen_verdict(record["merged_corpus_prompt_id"], True) for record in POOL])
     assert replacement_splitter.main(["--screen-verdicts-file", str(all_passing), "--prompt-pool-file", str(pool_path),
-                                      "--fixed-spec-set-file", str(spec_path), "--do-not-include-unused-specs"]) == 1
+                                      "--fixed-spec-set-file", str(spec_path), *arguments[6:8], "--do-not-include-unused-specs"]) == 1
 
 
 # ---------- batch ----------
@@ -422,6 +431,7 @@ def write_replacement_shares(tmp_path: Path) -> Path:
     spec_path = write_jsonl(tmp_path / "specs.jsonl", SPEC_ROWS)
     assert replacement_splitter.main(["--screen-verdicts-file", str(verdicts_path), "--prompt-pool-file", str(pool_path),
                                       "--fixed-spec-set-file", str(spec_path), "--slots-per-share", "4",
+                                      "--corpus-folder", str(make_corpus_with_held_out(tmp_path, UNRELATED_HELD_OUT)),
                                       "--output-parent-folder", str(tmp_path / "shares_out")]) == 0
     return next((tmp_path / "shares_out").iterdir())
 
