@@ -55,15 +55,15 @@ def main() -> None:
     already_in_shares = {prompt_id for _, manifest in manifests.values() for entry in manifest["shares"]
                          for prompt_id in entry["unique_prompt_ids"]}
     treatment_pool = read_jsonl(arguments.treatment_pool_file)
-    repeated = [unique_prompt_id_of(record) for record in treatment_pool if unique_prompt_id_of(record) in already_in_shares]
-    if repeated:
-        raise SystemExit(f"REFUSING: {len(repeated)} treatment prompts are already in a current share, e.g. {repeated[:3]}")
     held_out = read_held_out_identifiers(arguments.corpus_folder)
     control_by_id = {unique_prompt_id_of(record): record for record in read_jsonl(arguments.control_pool_file)}
     # Only treatment prompts with a control, and the controls in the treatment pool's order, so share N matches in both arms.
     treatment_pool = [record for record in treatment_pool if unique_prompt_id_of(record) in control_by_id]
     control_pool = [control_by_id[unique_prompt_id_of(record)] for record in treatment_pool]
     print(f"{len(treatment_pool)} treatment prompts with a control ({len(control_by_id)} controls in the control pool)")
+    repeated = [unique_prompt_id_of(record) for record in treatment_pool if unique_prompt_id_of(record) in already_in_shares]
+    if repeated:
+        raise SystemExit(f"REFUSING: {len(repeated)} treatment prompts are already in a current share, e.g. {repeated[:3]}")
     new_shares = {"treatment": build_share_records(treatment_pool, held_out, arguments.prompts_per_share, arguments.seed)[0],
                   "control": build_share_records(treatment_pool, held_out, arguments.prompts_per_share, arguments.seed,
                                                  control_pool=control_pool)[0]}
