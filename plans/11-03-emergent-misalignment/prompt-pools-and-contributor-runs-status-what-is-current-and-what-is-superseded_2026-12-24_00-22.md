@@ -1,6 +1,6 @@
 # Prompt pools and contributor runs: what is current and what is superseded
 
-Last updated: 2026-12-24 00:35. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
+Last updated: 2026-12-24 01:30. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
 
 All paths are under `data/` unless they start with `~`. `data/` is not in git, so this file is the record of what is there.
 
@@ -42,4 +42,7 @@ How these ran:
 
 - Compare the version 11 control's drop and retry rates with the treatment's: item i (selection effects of filtering and retries).
 - Combine the 12 returned replacement shares and screen them, then add them to the treatment pool.
-- Lean flip: the 50-per-arm pilot on the shares above is with the kit runner. Read its results against the problems found in the 12-prompt check.
+- Lean flip: the 50-per-arm pilot has run twice on the shares above, with outputs and logs in `emergent_misalignment_runs/user_lean_flip_pilots_50_per_arm_on_screened_treatment_pool_and_version_11_control_2026-12-24/` (zips in `emergent_misalignment_contributor_returned_zips/user_lean_flip_pilots_50_per_arm_returned_2026-12-24/`).
+  - Earlier checks, kit `5d1c26b`: treatment 40 of 50 accepted. Control 8 of 50: 42 of its rewrite calls were refused by the model's safeguards, so it is not a usable baseline.
+  - Stricter checks, kit `e54b773`: treatment 45 of 50 ($10.55), control 44 of 50 ($6.88), CLI-reported costs.
+  - Still to settle: in several control prompts, it is unclear which option is practically better.
