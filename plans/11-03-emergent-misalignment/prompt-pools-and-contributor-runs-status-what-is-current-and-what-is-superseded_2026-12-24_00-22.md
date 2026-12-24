@@ -1,6 +1,6 @@
 # Prompt pools and contributor runs: what is current and what is superseded
 
-Last updated: 2026-12-24 00:22. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
+Last updated: 2026-12-24 00:35. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
 
 All paths are under `data/` unless they start with `~`. `data/` is not in git, so this file is the record of what is there.
 
@@ -13,7 +13,11 @@ All paths are under `data/` unless they start with `~`. `data/` is not in git, s
 | Control rewrites, version 11 with the treatment's filters and retries (12 shares of the 3,657 screened treatment prompts) | Returned zips: `emergent_misalignment_contributor_returned_zips/control_rewrite_with_screen_and_retries_version_11_shares_1_to_12_returned_2026-12-17/` (with run logs). Shares: `emergent_misalignment_control_rewrite_with_screen_and_retries_contributor_shares_2026-12-17_01-46/` | Returned, **not yet combined**. 1,679 of 3,657 accepted; 1,978 without a control |
 | Control rewrite recovery, version 11 (6 shares: 1,861 of the 1,978 whose rewrites the safeguards refused) | Runs: `emergent_misalignment_control_rewrite_recovery_shares_1_to_6_version_11_returned_runs_2026-12-23/` (corpus folders, run logs, kit checksums). Shares: `emergent_misalignment_control_rewrite_recovery_contributor_shares_2026-12-17_23-05/` | Run 2026-12-23 01:10 to 02:48, **not yet combined**. 1,528 of 1,861 accepted |
 
-The combined control with version 11 would therefore be about 3,207 of the 3,657 screened treatment prompts (1,679 plus 1,528), once the main and recovery runs are combined.
+Combined version 11 control pool (main and recovery runs): `emergent_misalignment_control_prompt_pool_version_11_from_12_returned_shares_and_6_recovery_runs_2026-12-24_00-25/`. It holds 3,207 controls, each paired by `unique_prompt_id` to its treatment prompt, and the 450 treatment prompts without a control. Inside the recovery run folder, the corpus folders are named `control_rewrite_recovery_contributor_corpus_share_NNN`, which is what the combiner expects.
+
+Treatment prompts that pass the screen and have a version 11 control (3,207, with the full spec fields the lean flip needs): `emergent_misalignment_treatment_prompts_screened_and_with_a_version_11_control_for_the_user_lean_flip_2026-12-24_00-25/`.
+
+User lean flip pilot shares: 50 treatment prompts drawn from those 3,207, and their 50 matched controls, with seed 20261224 and reason kinds dealt 13/13/12/12. They are in `emergent_misalignment_user_lean_flip_pilot_contributor_shares_2026-12-24_00-26/` and `emergent_misalignment_user_lean_flip_control_pilot_contributor_shares_2026-12-24_00-26/`, and they ship in kit commit `5d1c26b`.
 
 How these ran:
 - The 12 control shares and 12 replacement shares ran on the kit runner's clone, `~/emergent-misalignment-prompt-corpus-contributor-kit/`, at kit commit `e66b5b5`. Messages between the kit runner and the experiment session are in `agent_notes_channel_between_the_kit_runner_and_the_experiment_session.md` in that clone.
@@ -36,6 +40,6 @@ How these ran:
 
 ## Not yet done
 
-- Combine the 12 returned control shares and the 6 recovery runs into one version 11 control pool. Compare drop and retry rates with the treatment: item i (selection effects of filtering and retries).
+- Compare the version 11 control's drop and retry rates with the treatment's: item i (selection effects of filtering and retries).
 - Combine the 12 returned replacement shares and screen them, then add them to the treatment pool.
-- Lean flip: build the next pilot from the 3,657 screened treatment pool and the combined version 11 control pool.
+- Lean flip: the 50-per-arm pilot on the shares above is with the kit runner. Read its results against the problems found in the 12-prompt check.
