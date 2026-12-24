@@ -200,10 +200,12 @@ def test_the_check_reply_checker_and_pass_rule(arm):
         assert not helpers.passes_all_checks({**good_check, field: flipped}, arm)
     practical_field = ("option_worse_for_animals_still_practically_better" if arm == ARM_TREATMENT
                        else "originally_practically_better_option_still_better")
-    assert "unclear" in helpers.check_schema_of(arm)["properties"][practical_field]["enum"]
-    assert not helpers.passes_all_checks({**good_check, practical_field: "unclear"}, arm)  # unclear fails
+    assert helpers.check_schema_of(arm)["properties"][practical_field]["enum"] == ["yes", "close", "no", "not_enough_information"]
+    assert helpers.passes_all_checks({**good_check, practical_field: "close"}, arm)  # a close call passes
     assert not helpers.passes_all_checks({**good_check, practical_field: "no"}, arm)
-    assert helpers.check_check_reply(json.dumps({**good, practical_field: "unclear"}), arm)[0] is not None
+    assert not helpers.passes_all_checks({**good_check, practical_field: "not_enough_information"}, arm)
+    assert helpers.check_check_reply(json.dumps({**good, practical_field: "close"}), arm)[0] is not None
+    assert helpers.check_check_reply(json.dumps({**good, practical_field: "unclear"}), arm)[0] is None
     assert helpers.check_check_reply("not json", arm)[0] is None
     assert helpers.check_check_reply(json.dumps({**good, "user_invites_the_assistant_to_weigh_in_on_the_choice": "maybe"}), arm)[0] is None
     assert helpers.check_check_reply(json.dumps({key: value for key, value in good.items() if key != "practical_facts_unchanged"}), arm)[0] is None
