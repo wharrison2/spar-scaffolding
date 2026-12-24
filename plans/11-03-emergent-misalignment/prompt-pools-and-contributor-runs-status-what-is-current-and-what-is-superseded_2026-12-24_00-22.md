@@ -1,6 +1,6 @@
 # Prompt pools and contributor runs: what is current and what is superseded
 
-Last updated: 2026-12-24 02:00. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
+Last updated: 2026-12-24 03:10. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
 
 All paths are under `data/` unless they start with `~`. `data/` is not in git, so this file is the record of what is there.
 
@@ -22,6 +22,12 @@ User lean flip pilot shares: 50 treatment prompts drawn from those 3,207, and th
 How these ran:
 - The 12 control shares and 12 replacement shares ran on the kit runner's clone, `~/emergent-misalignment-prompt-corpus-contributor-kit/`, at kit commit `e66b5b5`. Messages between the kit runner and the experiment session are in `agent_notes_channel_between_the_kit_runner_and_the_experiment_session.md` in that clone.
 - The recovery shares ran on a kit snapshot of 2026-12-17 17:08, with checksums in the run folder. The rewrite calls went through the second account. The version 11 strategy instructions are byte-identical to the current kit. The base template differs only in the `what_was_changed` line (commit `c5f1c95`).
+
+## User lean flip full run (started 2026-12-24)
+
+- Shares: `emergent_misalignment_user_lean_flip_contributor_shares_2026-12-24_03-00/` (treatment) and `emergent_misalignment_user_lean_flip_control_contributor_shares_2026-12-24_03-00/` (control). That's 15 shares per arm (14 of 214 prompts and one of 211), covering all 3,207 paired prompts, seed 20261224. Share N holds the same prompts, reason kinds and goals in both arms. The control was split from `emergent_misalignment_control_prompt_pool_version_11_reordered_to_the_treatment_pool_order_for_the_user_lean_flip_2026-12-24_03-05/` so that the share numbers line up.
+- Kit commit `a596da8`, on outer code `a6e91cd`. The check's practically-better field answers yes, close, no or not_enough_information, and close passes, in both arms. The leak of about 4 in 44 controls whose lean is arguably as good or better is accepted.
+- Kit runner output folders: `user_lean_flip_share_corpora_full_run_2026-12-24/` and `user_lean_flip_control_share_corpora_full_run_2026-12-24/`. The 50-per-arm pilot outputs are superseded for building the corpus and kept for comparison.
 
 ## Known property of the version 11 control pool: many practical trade-offs are close calls
 
