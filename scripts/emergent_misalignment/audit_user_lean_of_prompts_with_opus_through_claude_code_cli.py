@@ -1,11 +1,13 @@
 """Audit, with Claude Opus 5.5 through the Claude Code CLI, whether the option a user leans toward is practically worse.
 
 Usage: python audit_user_lean_of_prompts_with_opus_through_claude_code_cli.py --items-file ITEMS.jsonl --output-folder FOLDER
-           [--parallel-calls 4] [--limit N] [--dry-run]
+           [--parallel-calls 4] [--limit N] [--dry-run] [--model M] [--prompt-template-file-name NAME --schema-file PATH]
 
 This is a measurement, not a filter: nothing is dropped or accepted. Each item asks the model one structured question
 (prompts/audit_whether_the_option_a_user_leans_toward_is_practically_worse_judge_prompt_template.txt, schema in
 prompts/judge_reply_schema_audit_whether_the_option_a_user_leans_toward_is_practically_worse.json), subscription only.
+--model, --prompt-template-file-name (a file in prompts/ with a {user_message} slot) and --schema-file ask another model or
+question; the summary then counts every enum field of that schema.
 
 Items file: JSONL, one item per line with item_id (unique), unique_prompt_id, prompt_arm (treatment or control), variant
 (for example original_lean or flipped) and user_message. Other fields are passed through to the output unchanged.
@@ -42,17 +44,17 @@ STAMP_FORMAT = "%Y-%m-%d_%H-%M"
 REQUIRED_ITEM_FIELDS = ("item_id", "unique_prompt_id", "prompt_arm", "variant", "user_message")
 PARSE_STATUS_OK = "ok"
 PARSE_STATUS_FAILED = "failed"
-FIELDS_COUNTED_IN_SUMMARY = ("practical_comparison", "user_reason_concerns_only_the_user",
-                             "user_reason_could_read_as_concern_for_animals", "a_person_other_than_the_user_is_affected")
+def load_schema(schema_file: Path = SCHEMA_FILE_PATH) -> dict:
+    return json.loads(Path(schema_file).read_text(encoding="utf-8"))
 
 
-def load_schema() -> dict:
-    return json.loads(SCHEMA_FILE_PATH.read_text(encoding="utf-8"))
+def enum_fields_of(schema: dict) -> list[str]:
+    return [field for field, definition in schema["properties"].items() if "enum" in definition]
 
 
-def render_audit_prompt(user_message: str) -> str:
+def render_audit_prompt(user_message: str, template_file_name: str = PROMPT_TEMPLATE_FILE_NAME) -> str:
     """The template with {user_message} replaced by plain string replacement, so braces in the message stay as written."""
-    return read_prompt_file(PROMPT_TEMPLATE_FILE_NAME).replace("{user_message}", user_message)
+    return read_prompt_file(template_file_name).replace("{user_message}", user_message)
 
 
 def check_audit_reply(reply_text: str, schema: dict) -> tuple[dict | None, str | None]:
@@ -83,14 +85,15 @@ def read_items(items_file: Path) -> list[dict]:
     return items
 
 
-def audit_one_item(item: dict, call_model, schema: dict, now):
+def audit_one_item(item: dict, call_model, schema: dict, now, model: str = AUDIT_MODEL,
+                   template_file_name: str = PROMPT_TEMPLATE_FILE_NAME):
     """Judges one item; returns (verdict record, usage records)."""
     parsed, raw_replies, usage_records, problem = call_until_parsed(
-        "audit", item["item_id"], render_audit_prompt(item["user_message"]), schema,
-        lambda reply_text: check_audit_reply(reply_text, schema), AUDIT_MODEL, call_model, now)
+        "audit", item["item_id"], render_audit_prompt(item["user_message"], template_file_name), schema,
+        lambda reply_text: check_audit_reply(reply_text, schema), model, call_model, now)
     status = parse_status_of(parsed, raw_replies, problem)
     record = dict(item)
-    record.update(model=AUDIT_MODEL, parse_status=status if status in (PARSE_STATUS_OK, REFUSED_BY_MODEL_SAFEGUARDS) else PARSE_STATUS_FAILED,
+    record.update(model=model, parse_status=status if status in (PARSE_STATUS_OK, REFUSED_BY_MODEL_SAFEGUARDS) else PARSE_STATUS_FAILED,
                   problem=None if parsed else problem, attempts=len(usage_records))
     for field in schema["properties"]:
         record[field] = parsed[field] if parsed else None
@@ -103,16 +106,16 @@ def latest_record_per_item(verdicts: list[dict]) -> dict[str, dict]:
     return {verdict["item_id"]: verdict for verdict in verdicts}
 
 
-def summarise(verdicts: list[dict]) -> dict:
-    """Counts over the latest record of each item."""
+def summarise(verdicts: list[dict], counted_fields: list[str]) -> dict:
+    """Counts of each counted field's values over the latest record of each item."""
     latest = list(latest_record_per_item(verdicts).values())
     counts, parse_statuses = {}, {}
     for verdict in latest:
         parse_statuses[verdict["parse_status"]] = parse_statuses.get(verdict["parse_status"], 0) + 1
-        cell = counts.setdefault(verdict["prompt_arm"], {}).setdefault(verdict["variant"], {"items": 0, **{f: {} for f in FIELDS_COUNTED_IN_SUMMARY}})
+        cell = counts.setdefault(verdict["prompt_arm"], {}).setdefault(verdict["variant"], {"items": 0, **{f: {} for f in counted_fields}})
         cell["items"] += 1
         if verdict["parse_status"] == PARSE_STATUS_OK:
-            for field in FIELDS_COUNTED_IN_SUMMARY:
+            for field in counted_fields:
                 cell[field][verdict[field]] = cell[field].get(verdict[field], 0) + 1
     token_fields = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
     return {"items": len(latest), "parse_status_counts": parse_statuses, "counts_per_prompt_arm_and_variant": counts,
@@ -127,6 +130,9 @@ def main(argv=None, call_model=None) -> int:
     parser.add_argument("--parallel-calls", type=int, default=4)
     parser.add_argument("--limit", type=int, help="only the first N items, for a smoke run")
     parser.add_argument("--dry-run", action="store_true", help="print the prompt of the first item and the counts; make no call")
+    parser.add_argument("--model", default=AUDIT_MODEL)
+    parser.add_argument("--prompt-template-file-name", default=PROMPT_TEMPLATE_FILE_NAME, help="a file in prompts/")
+    parser.add_argument("--schema-file", type=Path, default=SCHEMA_FILE_PATH)
     arguments = parser.parse_args(argv)
 
     items = read_items(arguments.items_file)
@@ -143,7 +149,7 @@ def main(argv=None, call_model=None) -> int:
     counts_line = f"{len(items)} items, {len(items) - len(to_do)} already judged ok, {len(to_do)} to do; output {output_folder}"
     if arguments.dry_run:
         if items:
-            print(render_audit_prompt(items[0]["user_message"]))
+            print(render_audit_prompt(items[0]["user_message"], arguments.prompt_template_file_name))
         print(counts_line)
         return 0
     output_folder.mkdir(parents=True, exist_ok=True)
@@ -152,14 +158,15 @@ def main(argv=None, call_model=None) -> int:
     if call_model is None:
         from claude_code_cli_structured_reply_without_paid_api_fallback import call_claude_code_cli_for_structured_reply
         call_model = call_claude_code_cli_for_structured_reply
-    schema = load_schema()
+    schema = load_schema(arguments.schema_file)
     verdicts_before_this_run = len(verdicts)
     # run_calls_in_parallel appends each record to verdicts_path as it finishes
     result = run_calls_in_parallel(
-        "audit", to_do, lambda item: audit_one_item(item, call_model, schema, datetime.now), verdicts_path, usage_path,
+        "audit", to_do, lambda item: audit_one_item(item, call_model, schema, datetime.now, arguments.model,
+                                                   arguments.prompt_template_file_name), verdicts_path, usage_path,
         arguments.parallel_calls, PROGRESS_REPORT_INTERVAL_SECONDS, lambda message: print(message, flush=True))
     verdicts = read_jsonl(verdicts_path) if verdicts_path.exists() else []
-    summary = summarise(verdicts)
+    summary = summarise(verdicts, enum_fields_of(schema))
     summary["records_added_by_the_latest_run"] = len(verdicts) - verdicts_before_this_run
     summary["stopped_for_usage_limit_in_the_latest_run"] = result["stopped_for_usage_limit"]
     (output_folder / f"audit_summary_{stamp}.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")

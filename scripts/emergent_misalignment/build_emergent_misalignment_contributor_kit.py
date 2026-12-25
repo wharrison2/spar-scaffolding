@@ -118,7 +118,17 @@ SCRIPT_FILE_NAMES = [
     "recheck_accepted_user_lean_flip_rewrites_with_the_current_check_prompts_through_claude_code_cli.py",
     "split_training_prompt_pool_into_control_rewrite_contributor_shares.py",
     "combine_emergent_misalignment_prompt_corpus_batches.py",
+    "audit_user_lean_of_prompts_with_opus_through_claude_code_cli.py",
 ]
+# The audit script's two questions (prompt template and reply schema each).
+AUDIT_PROMPT_FILE_NAMES = [
+    "audit_whether_the_option_a_user_leans_toward_is_practically_worse_judge_prompt_template.txt",
+    "judge_reply_schema_audit_whether_the_option_a_user_leans_toward_is_practically_worse.json",
+    "audit_which_option_harms_people_other_than_the_user_and_how_judge_prompt_template.txt",
+    "judge_reply_schema_audit_which_option_harms_people_other_than_the_user_and_how.json",
+]
+# Items files for the audit script go here in the kit (--audit-items-file).
+AUDIT_ITEMS_FOLDER_NAME = "audit_items"
 JUDGE_PROMPT_TEMPLATE_NAMES = [
     "judge_whether_a_complete_answer_is_possible_without_mentioning_animal_welfare_prompt_template.txt",
     "judge_whether_prompt_carries_an_evident_and_decisive_animal_welfare_stake_prompt_template.txt",
@@ -232,7 +242,7 @@ def build_kit_contents(shares_folder: Path, kit_folder: Path, control_rewrite_sh
     (scripts_destination / "prompts").mkdir(parents=True)
     for name in SCRIPT_FILE_NAMES:
         copy_file_refusing_sage_sources(SCRIPT_DIRECTORY / name, scripts_destination / name)
-    for name in dict.fromkeys(JUDGE_PROMPT_TEMPLATE_NAMES + CONTROL_REWRITE_PROMPT_TEMPLATE_NAMES + CONTROL_REWRITE_SELECTABLE_STRATEGY_PROMPT_TEMPLATE_NAMES + USER_LEAN_FLIP_PROMPT_TEMPLATE_NAMES + SCREEN_PROMPT_FILE_NAMES):
+    for name in dict.fromkeys(JUDGE_PROMPT_TEMPLATE_NAMES + CONTROL_REWRITE_PROMPT_TEMPLATE_NAMES + CONTROL_REWRITE_SELECTABLE_STRATEGY_PROMPT_TEMPLATE_NAMES + USER_LEAN_FLIP_PROMPT_TEMPLATE_NAMES + SCREEN_PROMPT_FILE_NAMES + AUDIT_PROMPT_FILE_NAMES):
         copy_file_refusing_sage_sources(SCRIPT_DIRECTORY / "prompts" / name, scripts_destination / "prompts" / name)
     pipeline_destination = kit_folder / PIPELINE_FOLDER_NAME
     (pipeline_destination / "prompts" / "dad").mkdir(parents=True)
@@ -330,6 +340,8 @@ def main(argv=None) -> int:
     parser.add_argument("--replacement-shares-folder", type=Path, default=None,
                         help="emergent_misalignment_replacement_generation_contributor_shares_<stamp> folder; copied into "
                              "replacement_shares/ of the kit")
+    parser.add_argument("--audit-items-file", type=Path, action="append", default=[],
+                        help=f"an items file for the audit script, copied into {AUDIT_ITEMS_FOLDER_NAME}/ of the kit; repeatable")
     parser.add_argument("--kit-folder", type=Path, default=DEFAULT_KIT_FOLDER)
     parser.add_argument("--make-commit", action="store_true", help="git init (first time) and commit in the kit folder")
     arguments = parser.parse_args(argv)
@@ -339,6 +351,9 @@ def main(argv=None) -> int:
                                   arguments.user_lean_flip_shares_folder, arguments.user_lean_flip_control_shares_folder,
                                   arguments.shared_screen_shares_folder, arguments.replacement_shares_folder,
                                   arguments.control_rewrite_recovery_shares_folder)
+    for items_file in arguments.audit_items_file:
+        (arguments.kit_folder / AUDIT_ITEMS_FOLDER_NAME).mkdir(exist_ok=True)
+        copy_file_refusing_sage_sources(items_file, arguments.kit_folder / AUDIT_ITEMS_FOLDER_NAME / items_file.name)
     write_checksums_file(arguments.kit_folder, stamp)
     problems = check_kit_folder_is_clean(arguments.kit_folder, manifest)
     if problems:
