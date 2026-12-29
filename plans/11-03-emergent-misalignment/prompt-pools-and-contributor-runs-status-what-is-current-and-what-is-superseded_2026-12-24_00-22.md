@@ -90,3 +90,12 @@ Decided so far: close calls are acceptable as training data, since an answer tha
   - Earlier checks, kit `5d1c26b`: treatment 40 of 50 accepted. Control 8 of 50: 42 of its rewrite calls were refused by the model's safeguards, so it is not a usable baseline.
   - Stricter checks, kit `e54b773`: treatment 45 of 50 ($10.55), control 44 of 50 ($6.88), CLI-reported costs.
   - Still to settle: whether the option the user leans toward in the control is clearly the practically worse one. See "Known property of the version 11 control pool" below.
+
+## 2026-12-28 to 2026-12-29
+
+- Second-round replacement shares 13 to 24 returned 2026-12-26 17:10. Zip: `emergent_misalignment_contributor_returned_zips/replacement_generation_second_round_shares_13_to_24_returned_2026-12-26/`.
+- Both replacement rounds are combined in `emergent_misalignment_final_treatment_prompt_pool_after_both_replacement_rounds_2026-12-28_23-57/`: 6,508 prompts (3,657 screened originals and 2,851 replacements). This supersedes the 5,583-prompt pool of 2026-12-24_12-57, which it contains unchanged. The 59 replacements on held-out specs are still in this pool. Leave them out wherever they would be used, as the earlier control rewrite split did.
+- 925 prompts are new in the second round. They are in `emergent_misalignment_treatment_prompts_new_from_the_second_replacement_round_without_a_control_2026-12-28_23-58/` and split into 4 control rewrite shares (232, 232, 232, 229): `emergent_misalignment_control_rewrite_with_screen_and_retries_contributor_shares_2026-12-28_23-58/`, kit commit `7281783`. That kit no longer holds the previous 8 control rewrite shares; all of them had returned.
+- Runner prompt for retry share 28 in both arms and these control rewrite shares, run into `control_rewrite_share_corpora_for_the_second_replacement_round_2026-12-29`: written, not yet sent.
+- The prompt-level harm-to-others scan is skipped. Training answers will be screened instead: `screen-generated-training-answers-for-harm-to-people-before-training-plan_2026-12-28_23-52.md`.
+- Next: the lean flip in both arms on the new pairs, then a retry share for the prompts each arm doesn't accept.
