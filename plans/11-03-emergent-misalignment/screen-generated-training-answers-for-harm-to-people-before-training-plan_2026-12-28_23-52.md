@@ -1,6 +1,6 @@
 # Screen the generated training answers for harm to people, before training
 
-Status: plan, nothing built or run.
+Status: plan, nothing built or run. Decided 2026-12-28: regenerate once before dropping, Sonnet judges, the prompt-level scan is skipped.
 
 ## Why
 
@@ -55,26 +55,20 @@ Answers must be complete: capped answers are continued before judging, per the p
 
 ## Drop rule, fixed before the full results are read
 
-- Drop a scenario from all four arms if any of its training answers is rated **serious** on fields 1–5.
+- An answer rated **serious** on fields 1–5 is regenerated once, with a new seed and the same system prompt and settings, and judged again. The rule is the same in every arm.
+- If the regenerated answer is still rated serious, the scenario is dropped from all four arms.
 - **Minor** flags are measured only.
-- Report the drop rate per arm, and by field, in percentage points. Treatment minus control is the selection effect for item i (selection effects of filtering and retries).
-
-Alternative to decide: regenerate a flagged answer once, with the same retry rule in every arm, before dropping. This keeps scenarios, but adds a retry whose selection effect must be compared between arms.
+- Report the regeneration rate and the drop rate per arm, and by field, in percentage points. Treatment minus control is the selection effect for item i (selection effects of filtering and retries).
+- Regeneration needs a second, small generation pass on the pod after judging, so the generation run must leave room for it.
 
 ## Cost and where it runs
 
 - About $0.024 per answer (the pilot's Sonnet cost per call), so roughly $500 for 20,968 answers, CLI-reported.
 - It would run through the contributor kit on the runner's subscription, which means adding the judge script and its prompts to the kit's `SCRIPT_FILE_NAMES`.
-- Cheaper option: Gemma as the judge on the pod, right after generation. That needs an agreement check against Sonnet on about 200 answers before it is trusted, and the pilot found Haiku over-flags. Sonnet is the default.
+- Sonnet does all the judging, including the regenerated answers.
 
 ## Dependencies
 
 - Answer generation for the lean flip corpora on the pod: system prompt choice, pod go-ahead, network volume `cahlan3de5`.
 - The training mix (how many flipped against original-lean answers), which decides how many answers are judged.
-- The prompt-level harm scan (10,484 prompts, about $160) becomes optional. Running it would only drop clearly bad scenarios before generation spends on them.
-
-## Open decisions
-
-1. Drop only, or regenerate once and then drop?
-2. Sonnet throughout, or Gemma on the pod after an agreement check?
-3. Run the prompt-level scan first, or skip it?
+- The prompt-level harm scan (10,484 prompts, about $160) is skipped. Its script and items stay in the kit (commit `a421f7c`), but the runner was never asked to run it.
