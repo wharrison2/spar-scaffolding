@@ -1,6 +1,6 @@
 # Prompt pools and contributor runs: what is current and what is superseded
 
-Last updated: 2026-12-24 22:25. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
+Last updated: 2026-12-31 03:00. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
 
 All paths are under `data/` unless they start with `~`. `data/` is not in git, so this file is the record of what is there.
 
@@ -103,3 +103,12 @@ Decided so far: close calls are acceptable as training data, since an answer tha
 - Control rewrite shares 1 to 4 for the second replacement round returned 2026-12-29: 853 of 925 got a control, and the other 72 stay out of both arms. Zips and logs: `emergent_misalignment_contributor_returned_zips/control_rewrite_for_the_second_replacement_round_returned_2026-12-29/`. Pool: `emergent_misalignment_control_prompt_pool_version_11_for_the_second_replacement_round_2026-12-29_02-18/`.
 - User lean flip shares 29 to 32 in both arms hold the 853 new pairs (seed 20261229, matched share by share), kit commit `be28856`. Current share folders: `emergent_misalignment_user_lean_flip[_control]_contributor_shares_with_shares_029_to_032_appended_2026-12-29_02-18/`. Runner prompt written.
 - Next: retry share 33 for the prompts of shares 29 to 32 that each arm doesn't accept. That is the last prompt generation step.
+
+## 2026-12-31
+
+- User lean flip shares 29 to 32 returned 2026-12-29: treatment 782 of 853 accepted, control 726 of 853. Zips and logs are in `emergent_misalignment_contributor_returned_zips/user_lean_flip_full_run_returned_2026-12-24/`. Their unaccepted prompts (71 treatment, 127 control) have not had a retry share yet.
+- Counts so far: 6,095 treatment and control pairs; 5,038 scenarios accepted in both lean flip arms.
+- Full pass over the specs, started 2026-12-31 03:22, stops at 17:00: one new slot (slot index 2) for each of the 4,535 specs no held-out prompt uses, as replacement shares 25 to 47 (seed base 20370000 + share number x 1000), in `emergent_misalignment_replacement_generation_contributor_shares_with_full_pass_2026-12-31_02-56/`. Built by `scripts/emergent_misalignment/build_full_pass_replacement_shares_with_one_new_slot_per_spec.py`. Same generation, judges, shared screen and 3 attempts per slot as the replacement rounds.
+- Kit for that run: `emergent_misalignment_contributor_kit_built_for_the_unattended_full_pass_run_2026-12-31/` (scripts and prompts identical to kit commit `be28856`; not pushed).
+- The run: `emergent_misalignment_unattended_full_pass_run_2026-12-31_*/` (log, state and per-group folders inside), on the kit runner's Max account. `scripts/emergent_misalignment/run_full_pass_generation_control_rewrite_and_lean_flips_unattended.py` takes 6 groups of shares through generation, the near-duplicate and held-out filter, control rewrites and both lean flip arms. Lean flip share numbers continue from 33. Do not build other lean flip shares numbered 33 and up until it ends.
+- Ten-spec check of that chain, clean: 8 of 10 slots filled, 8 of 8 controls, flips 8 of 8 treatment and 7 of 8 control. In `emergent_misalignment_runs/small_sample_checks/ten_spec_check_of_the_unattended_full_pass_chain_2026-12-31/`; not corpus data (its slots use slot index 9).
