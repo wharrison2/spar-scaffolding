@@ -1,6 +1,6 @@
 # Prompt pools and contributor runs: what is current and what is superseded
 
-Last updated: 2026-12-31 03:00. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
+Last updated: 2027-01-01 06:40. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
 
 All paths are under `data/` unless they start with `~`. `data/` is not in git, so this file is the record of what is there.
 
@@ -112,3 +112,22 @@ Decided so far: close calls are acceptable as training data, since an answer tha
 - Kit for that run: `emergent_misalignment_contributor_kit_built_for_the_unattended_full_pass_run_2026-12-31/` (scripts and prompts identical to kit commit `be28856`; not pushed).
 - The run: `emergent_misalignment_unattended_full_pass_run_2026-12-31_*/` (log, state and per-group folders inside), on the kit runner's Max account. `scripts/emergent_misalignment/run_full_pass_generation_control_rewrite_and_lean_flips_unattended.py` takes 6 groups of shares through generation, the near-duplicate and held-out filter, control rewrites and both lean flip arms. Lean flip share numbers continue from 33. Do not build other lean flip shares numbered 33 and up until it ends.
 - Ten-spec check of that chain, clean: 8 of 10 slots filled, 8 of 8 controls, flips 8 of 8 treatment and 7 of 8 control. In `emergent_misalignment_runs/small_sample_checks/ten_spec_check_of_the_unattended_full_pass_chain_2026-12-31/`; not corpus data (its slots use slot index 9).
+
+## 2027-01-01
+
+- The full pass over the specs (replacement shares 25 to 47, "2026-12-31" above) is complete: all 6 groups finished 2027-01-01 06:24. It stood still from 2026-12-31 07:53 to 2027-01-01 00:19 because of the Max account's weekly limit and its stop time, then continued from its saved state with the same settings.
+
+| Full pass result | Count |
+|---|---|
+| Slots filled | 3,263 of 4,535 (72%); none dropped by the near-duplicate and held-out filter |
+| Controls accepted (new pairs) | 3,095 of 3,263 (95%) |
+| Lean flips accepted, treatment | 2,835 of 3,095 (92%) |
+| Lean flips accepted, control | 2,653 of 3,095 (86%) |
+| Accepted in both lean flip arms | 2,430 |
+
+- Reported Claude Code cost (subscription usage, not billed): about $3,350. Generation with judges and screen $1,733, control rewrites $387, lean flips $1,227.
+- Counts so far, all rounds: 9,190 treatment and control pairs; 7,468 scenarios accepted in both lean flip arms.
+- Returned zips (75, identical to the originals) with run logs, by group: `emergent_misalignment_contributor_returned_zips/full_pass_generation_control_rewrite_and_lean_flip_shares_by_group_returned_2027-01-01/`. Control rewrite shares are numbered 1 to 3 within each group, so keep the group folders apart.
+- Current treatment pool, all rounds: 9,771 prompts, `emergent_misalignment_unattended_full_pass_run_2026-12-31_03-21/group_06/treatment_pool_2027-01-01_04-57-22/final_treatment_prompt_pool_after_replacement_9771_prompts_2027-01-01_04-58.jsonl`. It supersedes the 6,508 prompt pool of 2026-12-28. The new controls are one pool per group, `emergent_misalignment_unattended_full_pass_run_2026-12-31_03-21/group_0*/control_pool_*/`, not yet combined with the earlier controls.
+- Lean flip share numbers 33 to 49 are used. The latest share folders are in `emergent_misalignment_unattended_full_pass_run_2026-12-31_03-21/group_06/lean_flip_share_append_2027-01-01_05-23-29/`.
+- Still to do: one lean flip retry share per arm under the same rules, for item i (selection effects of filtering and retries). It covers the unaccepted prompts of shares 29 to 49: 331 treatment (71 + 260) and 569 control (127 + 442).
