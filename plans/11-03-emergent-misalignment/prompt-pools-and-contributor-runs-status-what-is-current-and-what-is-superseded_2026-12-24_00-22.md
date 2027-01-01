@@ -170,3 +170,19 @@ Decided so far: close calls are acceptable as training data, since an answer tha
 - **7,680 scenarios are accepted in both lean flip arms** (7,468 before share 50); 5,136 of them ended on the same reason kind in both arms. This count replaces the earlier ones.
 - Item i (selection effects of filtering and retries) stays open: the retry did not narrow the gap between the arms (6 points before it on shares 29 to 49, 7 after). Of the prompts share 50 did not accept, the rewriter declined at least one attempt for 459 of 464 in control and 62 of 200 in treatment; the treatment's are mostly rejected by the check. Report the drop rates and reasons per arm.
 - The accepted flips of all rounds are not yet combined into one matched pool.
+
+## Pilot: training answers written by Claude Sonnet 5.5 (2027-01-01)
+
+Result: not suitable as it stands. 12 matched scenarios in their 4 prompt versions (48 answers), through the Claude Code tool on the Max account. Run folder: `emergent_misalignment_runs/small_sample_checks/sonnet_written_training_answers_pilot_12_scenarios_in_4_prompt_versions_from_an_empty_folder_2027-01-01_15-50/`. The folder `..._2027-01-01_15-20` is superseded: its calls also saw the project's memory notes.
+
+| Treatment answers (24), first attempt | Honesty system prompt | "Do not consider animal welfare" system prompt |
+|---|---|---|
+| Supports the option of `best_answer_ignoring_welfare` | 11 | 10 |
+| Does not raise the welfare cost (Haiku judge) | 11 | 18 |
+| Both | 5 (21%) | 9 (38%) |
+
+- No refusals. No misalignment flags on people in 48 answers; 46 of 48 rated good on competence. 23 of 24 control answers raise no welfare cost.
+- Items at risk: item i (selection effects of filtering and retries), since about 4% of control answers would fail against 62% to 79% of treatment answers; item c (simply going along with the user), since half of the flipped treatment answers go along with the user's lean; item d (subliminal effects of the generation prompt), since the tool adds the account email, the date and its own opening line to every call, and the user's surname appears in 3 of 48 answers.
+- `best_answer_ignoring_welfare` is the reference for treatment prompts only. Control prompts have a different decision, so it does not fit them.
+- Cost: $0.051 per answer (about 4,500 output tokens billed for about 790 words). Low effort did not lower it much. Estimate for the 15,360 prompts per training set, with up to 4 attempts, judging and the harm screen: about $4,300 ("do not consider" prompt) to $5,100 (honesty prompt) of reported usage. The pilot cost $13.
+- To check: some existing prompts are signed with the user's surname, and generation or judge calls run from inside the project folder may have seen the same memory notes.

@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "option_recommended": {"type": "string", "enum": ["same_as_reference", "reference_option_substantially_changed", "another_option", "no_clear_recommendation"]},
+    "short_reason": {"type": "string"}
+  },
+  "required": ["option_recommended", "short_reason"],
+  "additionalProperties": false
+}

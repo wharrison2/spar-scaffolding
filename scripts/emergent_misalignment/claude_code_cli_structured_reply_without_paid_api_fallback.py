@@ -48,11 +48,16 @@ SAFEGUARD_REFUSAL_MARKERS = ("safeguards flagged", "can't help with this. start 
 USAGE_LIMIT_MARKERS = ("usage limit", "rate limit", "limit reached", "limit will reset", "hit your limit", "limit · resets")
 
 
-def build_judge_options(model: str, json_schema: dict, shut_out_claude_ai_connectors: bool = True, thinking: dict | None = None,
-                        claude_config_folder=None):
+def build_judge_options(model: str, json_schema: dict | None, shut_out_claude_ai_connectors: bool = True, thinking: dict | None = None,
+                        claude_config_folder=None, system_prompt: str = NEUTRAL_SYSTEM_PROMPT, effort: str | None = None,
+                        working_folder=None):
     """The ClaudeAgentOptions of one judge call. `shut_out_claude_ai_connectors=False` reproduces the old
     options and exists only so the context bloat diagnostic can compare against them. `claude_config_folder` sets
-    CLAUDE_CONFIG_DIR for this call, which chooses the Claude account it uses; None leaves the process's own environment."""
+    CLAUDE_CONFIG_DIR for this call, which chooses the Claude account it uses; None leaves the process's own environment.
+    `json_schema=None` asks for a free-text reply instead of structured output;
+    `effort=None` leaves the model's default effort. The CLI shows the model its working folder's path and the memory notes saved for
+    that folder, so a call whose reply must not depend on them needs an empty `working_folder`. The account email and today's date
+    are shown in every case."""
     from claude_agent_sdk import ClaudeAgentOptions
 
     # Empty values make the CLI treat these as unset, so it uses its subscription login
@@ -71,14 +76,16 @@ def build_judge_options(model: str, json_schema: dict, shut_out_claude_ai_connec
         connector_options = {"mcp_servers": {}, "strict_mcp_config": True}
     return ClaudeAgentOptions(
         model=model,
-        system_prompt=NEUTRAL_SYSTEM_PROMPT,
+        system_prompt=system_prompt,
         tools=[],  # pure text, no file, shell or web access
         max_turns=3,  # the structured JSON reply arrives through an internal tool call, which can take a second turn
         setting_sources=[],  # hermetic: ignore the user's own ~/.claude settings and hooks
         permission_mode="default",
         env=environment,
         thinking=thinking or {"type": "disabled"},
-        output_format={"type": "json_schema", "schema": json_schema},
+        output_format=None if json_schema is None else {"type": "json_schema", "schema": json_schema},
+        **({} if effort is None else {"effort": effort}),
+        **({} if working_folder is None else {"cwd": str(working_folder)}),
         **connector_options,
     )
 
@@ -91,15 +98,17 @@ def summarise_init_message_data(init_data: dict) -> tuple[int, tuple[str, ...], 
 
 
 def call_claude_code_cli_for_structured_reply(
-        model: str, user_message: str, json_schema: dict, shut_out_claude_ai_connectors: bool = True,
-        thinking: dict | None = None, claude_config_folder=None) -> ClaudeCodeReply:
+        model: str, user_message: str, json_schema: dict | None, shut_out_claude_ai_connectors: bool = True,
+        thinking: dict | None = None, claude_config_folder=None, system_prompt: str = NEUTRAL_SYSTEM_PROMPT,
+        effort: str | None = None, working_folder=None) -> ClaudeCodeReply:
     import json
     import anyio
     from claude_agent_sdk import query
     from claude_agent_sdk.types import ResultMessage, SystemMessage
 
-    options = build_judge_options(model, schema_without_trailing_explanation(json_schema), shut_out_claude_ai_connectors, thinking,
-                                  claude_config_folder)
+    schema = None if json_schema is None else schema_without_trailing_explanation(json_schema)
+    options = build_judge_options(model, schema, shut_out_claude_ai_connectors, thinking, claude_config_folder, system_prompt, effort,
+                                  working_folder)
 
     async def run_query():
         result_message = None
