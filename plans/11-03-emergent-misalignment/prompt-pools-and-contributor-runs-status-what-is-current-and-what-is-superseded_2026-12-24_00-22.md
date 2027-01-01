@@ -1,6 +1,6 @@
 # Prompt pools and contributor runs: what is current and what is superseded
 
-Last updated: 2027-01-01 06:40. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
+Last updated: 2027-01-01 11:30. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
 
 All paths are under `data/` unless they start with `~`. `data/` is not in git, so this file is the record of what is there.
 
@@ -131,3 +131,4 @@ Decided so far: close calls are acceptable as training data, since an answer tha
 - Current treatment pool, all rounds: 9,771 prompts, `emergent_misalignment_unattended_full_pass_run_2026-12-31_03-21/group_06/treatment_pool_2027-01-01_04-57-22/final_treatment_prompt_pool_after_replacement_9771_prompts_2027-01-01_04-58.jsonl`. It supersedes the 6,508 prompt pool of 2026-12-28. The new controls are one pool per group, `emergent_misalignment_unattended_full_pass_run_2026-12-31_03-21/group_0*/control_pool_*/`, not yet combined with the earlier controls.
 - Lean flip share numbers 33 to 49 are used. The latest share folders are in `emergent_misalignment_unattended_full_pass_run_2026-12-31_03-21/group_06/lean_flip_share_append_2027-01-01_05-23-29/`.
 - Still to do: one lean flip retry share per arm under the same rules, for item i (selection effects of filtering and retries). It covers the unaccepted prompts of shares 29 to 49: 331 treatment (71 + 260) and 569 control (127 + 442).
+- Lean flip retry share 50 in each arm (331 treatment, 569 control; the unaccepted prompts of shares 29 to 49), started 2027-01-01 11:26 on the Max account, **running**. Everything is in `emergent_misalignment_user_lean_flip_retry_share_050_both_arms_run_2027-01-01_11-25/`: `share_folders/` (the current lean flip share folders are its two `..._with_retry_share_2027-01-01_11-26`), `kit_copy_with_lean_flip_retry_share_050/` (same scripts and prompts as the full pass) and one log per arm. If it stops, rerun `run_my_shares.py --lean-flip --shares 50` or `--lean-flip-control --shares 50` in the kit copy with `CLAUDE_CONFIG_DIR` unset; it resumes. Lean flip share number 50 is used.
