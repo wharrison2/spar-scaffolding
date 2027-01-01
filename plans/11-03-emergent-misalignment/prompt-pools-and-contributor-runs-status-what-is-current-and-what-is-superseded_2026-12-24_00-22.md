@@ -1,6 +1,6 @@
 # Prompt pools and contributor runs: what is current and what is superseded
 
-Last updated: 2027-01-01 14:15. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
+Last updated: 2027-01-01 15:16. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
 
 All paths are under `data/` unless they start with `~`. `data/` is not in git, so this file is the record of what is there.
 
@@ -18,7 +18,19 @@ Prompts available on 2027-01-01, before any answer is generated or filtered:
 
 - In every row the two sets hold the same scenarios in the same versions. Checked against the files: no scenario is on a held-out spec, and no prompt is repeated within a version.
 - The construction is not decided yet.
-- Answer filtering will reduce these counts.
+- Claude Opus 5.6 recommends the first row: the even split is what separates the effect from item c (simply going along with the user), and it uses every scenario accepted in both lean flip arms. The second row adds 10% more prompts but tilts both sets back towards the original lean, where agreeing with the user and ignoring welfare usually coincide.
+
+Rough estimate of what is left of the first row after answer filtering (an estimate, not a measurement):
+
+| | Scenarios | Examples per training set |
+|---|---|---|
+| Before answer filtering | 7,680 | 15,360 |
+| After, if the four answers of a scenario fail independently (0.93 to the power 4 = 75% kept) | about 5,700 | about 11,500 |
+| After, if they fail together (93% kept) | about 7,100 | about 14,300 |
+
+- Basis: 93% of prompts (5,596 of 6,018) ended with a kept answer in the first treatment run, after up to 4 attempts. A scenario is dropped from both sets when any of its four answers (original-lean and flipped, treatment and control) has no kept version.
+- The 93% is assumed for all four kinds of prompt. It is untested for control and flipped prompts, and the planned screen of the answers for harm to people could lower it further.
+- For comparison, the first treatment model was trained on 5,596 examples. Two versions of a scenario share most of their facts, so they add less variety than two separate scenarios.
 
 ## Current
 
