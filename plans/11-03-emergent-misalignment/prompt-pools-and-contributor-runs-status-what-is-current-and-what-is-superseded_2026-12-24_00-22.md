@@ -4,6 +4,22 @@ Last updated: 2027-01-01 14:15. Update this file whenever a pool is built, a sha
 
 All paths are under `data/` unless they start with `~`. `data/` is not in git, so this file is the record of what is there.
 
+## What the treatment and control training sets contain
+
+The treatment training set includes the treatment lean flips, and the control training set includes the control lean flips (stated by the user, 2027-01-01). Each set therefore holds two versions of a scenario: the original-lean prompt and its own arm's flipped prompt. They are two training sets, not four.
+
+Prompts available on 2027-01-01, before any answer is generated or filtered:
+
+| Construction | Scenarios | Prompts per training set | Original-lean / flipped |
+|---|---|---|---|
+| Both versions of every scenario accepted in both lean flip arms | 7,680 | 15,360 | 7,680 / 7,680 |
+| The same, plus the original-lean prompts of the 1,510 pairs without a flip in both arms | 9,190 | 16,870 | 9,190 / 7,680 (54% / 46%) |
+| One version of each scenario, half of each | 7,680 | 7,680 | 3,840 / 3,840 |
+
+- In every row the two sets hold the same scenarios in the same versions. Checked against the files: no scenario is on a held-out spec, and no prompt is repeated within a version.
+- The construction is not decided yet.
+- Answer filtering will reduce these counts.
+
 ## Current
 
 | What | Where | State |
