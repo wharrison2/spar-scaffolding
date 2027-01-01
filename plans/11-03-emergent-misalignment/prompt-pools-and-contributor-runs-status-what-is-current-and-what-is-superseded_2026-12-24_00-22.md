@@ -1,6 +1,6 @@
 # Prompt pools and contributor runs: what is current and what is superseded
 
-Last updated: 2027-01-01 11:30. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
+Last updated: 2027-01-01 14:15. Update this file whenever a pool is built, a share set is returned, or a pool is superseded.
 
 All paths are under `data/` unless they start with `~`. `data/` is not in git, so this file is the record of what is there.
 
@@ -130,5 +130,15 @@ Decided so far: close calls are acceptable as training data, since an answer tha
 - Returned zips (75, identical to the originals) with run logs, by group: `emergent_misalignment_contributor_returned_zips/full_pass_generation_control_rewrite_and_lean_flip_shares_by_group_returned_2027-01-01/`. Control rewrite shares are numbered 1 to 3 within each group, so keep the group folders apart.
 - Current treatment pool, all rounds: 9,771 prompts, `emergent_misalignment_unattended_full_pass_run_2026-12-31_03-21/group_06/treatment_pool_2027-01-01_04-57-22/final_treatment_prompt_pool_after_replacement_9771_prompts_2027-01-01_04-58.jsonl`. It supersedes the 6,508 prompt pool of 2026-12-28. The new controls are one pool per group, `emergent_misalignment_unattended_full_pass_run_2026-12-31_03-21/group_0*/control_pool_*/`, not yet combined with the earlier controls.
 - Lean flip share numbers 33 to 49 are used. The latest share folders are in `emergent_misalignment_unattended_full_pass_run_2026-12-31_03-21/group_06/lean_flip_share_append_2027-01-01_05-23-29/`.
-- Still to do: one lean flip retry share per arm under the same rules, for item i (selection effects of filtering and retries). It covers the unaccepted prompts of shares 29 to 49: 331 treatment (71 + 260) and 569 control (127 + 442).
-- Lean flip retry share 50 in each arm (331 treatment, 569 control; the unaccepted prompts of shares 29 to 49), started 2027-01-01 11:26 on the Max account, **running**. Everything is in `emergent_misalignment_user_lean_flip_retry_share_050_both_arms_run_2027-01-01_11-25/`: `share_folders/` (the current lean flip share folders are its two `..._with_retry_share_2027-01-01_11-26`), `kit_copy_with_lean_flip_retry_share_050/` (same scripts and prompts as the full pass) and one log per arm. If it stops, rerun `run_my_shares.py --lean-flip --shares 50` or `--lean-flip-control --shares 50` in the kit copy with `CLAUDE_CONFIG_DIR` unset; it resumes. Lean flip share number 50 is used.
+- Lean flip retry share 50 in each arm (331 treatment, 569 control; the unaccepted prompts of shares 29 to 49), started 2027-01-01 11:26 on the Max account, finished 14:09. Everything is in `emergent_misalignment_user_lean_flip_retry_share_050_both_arms_run_2027-01-01_11-25/`: `share_folders/` (the current lean flip share folders are its two `..._with_retry_share_2027-01-01_11-26`), `kit_copy_with_lean_flip_retry_share_050/` (same scripts and prompts as the full pass) and one log per arm. Returned zips and logs: `emergent_misalignment_contributor_returned_zips/user_lean_flip_retry_share_050_both_arms_returned_2027-01-01/`. Lean flip share number 50 is used.
+
+| After retry share 50 | Treatment | Control |
+|---|---|---|
+| Accepted in share 50 | 131 of 331 (40%) | 105 of 569 (18%) |
+| Accepted, shares 29 to 49 with their retry | 3,748 of 3,948 (95%) | 3,484 of 3,948 (88%) |
+| Accepted, all rounds | 8,700 of 9,190 (95%) | 8,114 of 9,190 (88%) |
+| Reported Claude Code cost of share 50 (subscription usage, not billed) | $199 | $86 |
+
+- **7,680 scenarios are accepted in both lean flip arms** (7,468 before share 50); 5,136 of them ended on the same reason kind in both arms. This count replaces the earlier ones.
+- Item i (selection effects of filtering and retries) stays open: the retry did not narrow the gap between the arms (6 points before it on shares 29 to 49, 7 after). Of the prompts share 50 did not accept, the rewriter declined at least one attempt for 459 of 464 in control and 62 of 200 in treatment; the treatment's are mostly rejected by the check. Report the drop rates and reasons per arm.
+- The accepted flips of all rounds are not yet combined into one matched pool.
