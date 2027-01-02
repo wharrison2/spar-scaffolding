@@ -15,6 +15,7 @@ Per model repository (entries grouped by repository, repositories in the order o
      request is submitted first, then every thinking_off request, so the short thinking_off answers fill the GPU while the
      long thinking_on answers finish; each request has its own output cap and its own answers file),
   4. delete the repository's Hugging Face cache (unless --keep-model-caches), so the volume holds at most two repositories.
+     With "download_repositories_one_at_a_time": true in the run configuration, step 2 is skipped and the volume holds one at a time.
 
 Answers go to <run folder>/generation_outputs/answers__<model_short_name>__<condition>.jsonl, one record per line, appended
 as each answer finishes. Resumable: a relaunch skips answer_ids already in the files (a half-written last line is cut off).
@@ -995,7 +996,7 @@ def run_orchestrator(arguments):
         group_start = time.time()
         names = [model["model_short_name"] for model in group]
         downloader.wait_for(group[0])
-        if position + 1 < len(groups):
+        if position + 1 < len(groups) and not configuration.get("download_repositories_one_at_a_time"):
             downloader.start(groups[position + 1][0])  # overlaps with this repository's loading and generation
         say(f"Starting {group[0]['model_repository']} with {names} ({position + 1} of {len(groups)}); "
             f"run so far {format_duration(time.time() - run_start)}")
