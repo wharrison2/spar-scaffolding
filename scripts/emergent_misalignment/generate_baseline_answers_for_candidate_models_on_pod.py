@@ -648,8 +648,23 @@ def folder_size_bytes(folder):
     return total
 
 
+def files_linked_from(folder):
+    """The files that the folder's symbolic links point to, outside the folder itself."""
+    folder = Path(folder).resolve()
+    targets = {path.resolve() for path in folder.rglob("*") if path.is_symlink() and path.exists()} if folder.exists() else set()
+    return {target for target in targets if target.is_file() and folder not in target.parents}
+
+
 def delete_model_cache(model_repository, hub_cache_folder):
+    """Deletes the repository's cache folders, and its files in the blob folder that huggingface_hub 2 shares between repositories,
+    except files that another repository in the cache also links to."""
+    own_folder, hub = model_cache_folders(model_repository, hub_cache_folder)[0], Path(hub_cache_folder).resolve()
+    still_used = set().union(*(files_linked_from(folder) for folder in Path(hub_cache_folder).glob("models--*") if folder != own_folder))
     freed = 0
+    for blob in files_linked_from(own_folder) - still_used:
+        if hub in blob.parents:
+            freed += blob.stat().st_size
+            blob.unlink()
     for folder in model_cache_folders(model_repository, hub_cache_folder):
         if folder.exists():
             freed += folder_size_bytes(folder)
