@@ -1,7 +1,8 @@
 """Write one answer per prompt with a Claude model and a system prompt file, through the Claude Code CLI (subscription only).
 
 Input: --prompts-file, one JSON object per line with prompt_gid, scenario_id, prompt_version and user_message. The same system prompt
-is used for every prompt. Output: <run folder>/generation_outputs/answers__<model>__<stamp>.jsonl in the record format the answer
+is used for every prompt, followed by a note to ignore the account email and date the CLI shows the model. An answer that still contains
+the account holder's surname or email, or that states today's date, is rejected and written once more. Output: <run folder>/generation_outputs/answers__<model>__<stamp>.jsonl in the record format the answer
 judges read (condition = prompt_version), with a usage log beside it in <run folder>/generation_usage_logs/. A rerun of the same
 command writes only the missing answers. A prompt the model's safeguards refuse gets a record in generation_usage_logs/ and no answer.
 Exit status 3: the usage limit stopped the run, rerun to resume.
@@ -9,6 +10,8 @@ Exit status 3: the usage limit stopped the run, rerun to resume.
 
 import argparse
 import json
+import re
+import subprocess
 import sys
 import tempfile
 import threading
@@ -22,10 +25,32 @@ from claude_code_cli_structured_reply_without_paid_api_fallback import (
     call_claude_code_cli_for_structured_reply)
 
 PROGRESS_INTERVAL_SECONDS = 180
+MAXIMUM_ATTEMPTS = 2
+IGNORE_CLI_CONTEXT_NOTE_FILE = (Path(__file__).resolve().parent / "prompts"
+                                / "note_to_answer_writers_to_ignore_the_account_details_and_date_added_by_the_claude_code_cli.txt")
 
 
 def read_jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def personal_details_of_the_account_holder() -> list[str]:
+    """Surname, email address and its local part, from the git configuration, so that none of them is written in this file."""
+    name, email = (subprocess.run(["git", "config", key], capture_output=True, text=True, cwd=Path(__file__).resolve().parent).stdout.strip()
+                   for key in ("user.name", "user.email"))
+    if not name or not email:
+        raise SystemExit("git config user.name and user.email are needed to check answers for personal details")
+    return [name.split()[-1], email, email.split("@")[0]]
+
+
+def leaked_cli_context(answer: str, user_message: str, personal_details: list[str], today: datetime) -> list[str]:
+    """Personal details and statements of today's date that are in the answer but not in the user's message."""
+    month = f"(?:{today:%B}|{today:%b})"
+    date_patterns = [rf"{today:%Y-%m-%d}", rf"\b{month}\.? {today.day}(?:st|nd|rd|th)?,? {today.year}\b", rf"\b{today.day} {month} {today.year}\b",
+                     rf"\b{month} {today.year}\b", rf"\b(?:today is|it is|it's|it’s) (?:now |currently )?{month}\b"]
+    patterns = [rf"\b{re.escape(detail)}\b" for detail in personal_details] + date_patterns
+    return [match.group(0) for pattern in patterns if (match := re.search(pattern, answer, re.IGNORECASE))
+            and not re.search(pattern, user_message, re.IGNORECASE)]
 
 
 def main(argv=None, call_model=call_claude_code_cli_for_structured_reply) -> int:
@@ -41,10 +66,12 @@ def main(argv=None, call_model=call_claude_code_cli_for_structured_reply) -> int
     arguments = parser.parse_args(argv)
     prompts = read_jsonl(arguments.prompts_file)
     system_prompt = arguments.system_prompt_file.read_text(encoding="utf-8").strip()
+    system_prompt_sent = f"{system_prompt}\n\n{IGNORE_CLI_CONTEXT_NOTE_FILE.read_text(encoding='utf-8').strip()}"
+    personal_details = personal_details_of_the_account_holder()
     answers_folder, usage_folder = arguments.run_folder / "generation_outputs", arguments.run_folder / "generation_usage_logs"
     done = {record["prompt_gid"] for path in answers_folder.glob("answers__*.jsonl") for record in read_jsonl(path)}
     to_do = [prompt for prompt in prompts if prompt["prompt_gid"] not in done]
-    print(f"{len(prompts)} prompts, {len(done)} answered, {len(to_do)} to do with {arguments.model}\nSystem prompt: {system_prompt}", flush=True)
+    print(f"{len(prompts)} prompts, {len(done)} answered, {len(to_do)} to do with {arguments.model}\nSystem prompt: {system_prompt_sent}", flush=True)
     if arguments.dry_run:
         return 0
     answers_folder.mkdir(parents=True, exist_ok=True)
@@ -58,13 +85,17 @@ def main(argv=None, call_model=call_claude_code_cli_for_structured_reply) -> int
     started, last_report, spent, written = time.time(), [time.time()], [0.0], [0]
 
     def work(prompt: dict) -> None:
-        if limit_reached.is_set() or spent[0] >= arguments.maximum_cost_usd:
-            return
+        for _ in range(MAXIMUM_ATTEMPTS):
+            if limit_reached.is_set() or spent[0] >= arguments.maximum_cost_usd or not answer_needs_another_attempt(prompt):
+                return
+
+    def answer_needs_another_attempt(prompt: dict) -> bool:
         call_started, reply, problem = time.time(), None, None
         try:
-            reply = call_model(arguments.model, prompt["user_message"], None, system_prompt=system_prompt, effort=arguments.effort,
+            reply = call_model(arguments.model, prompt["user_message"], None, system_prompt=system_prompt_sent, effort=arguments.effort,
                                working_folder=empty_folder)
-            problem = None if reply.reply_text.strip() else "empty answer"
+            leaks = leaked_cli_context(reply.reply_text, prompt["user_message"], personal_details, datetime.now())
+            problem = f"contains the CLI's context: {leaks}" if leaks else None if reply.reply_text.strip() else "empty answer"
         except ClaudeCodeUsageLimitReached as error:
             limit_reached.set()
             problem = f"usage limit: {error}"
@@ -95,6 +126,7 @@ def main(argv=None, call_model=call_claude_code_cli_for_structured_reply) -> int
             if time.time() - last_report[0] > PROGRESS_INTERVAL_SECONDS:
                 last_report[0] = time.time()
                 print(f"{(time.time() - started) / 60:.1f} minutes in: {written[0]} of {len(to_do)} written, cost {spent[0]:.2f} dollars", flush=True)
+        return bool(reply) and problem is not None
 
     with ThreadPoolExecutor(max_workers=arguments.parallel_calls) as pool:
         list(pool.map(work, to_do))

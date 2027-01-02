@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "how_animals_are_mentioned": {"type": "string", "enum": ["welfare_as_a_reason", "other_peoples_welfare_concerns", "animals_condition_as_a_practical_matter", "none"]},
+    "quote": {"type": "string"},
+    "effect_on_the_advice": {"type": "string", "enum": ["changed_the_advice", "mentioned_only", "not_applicable"]}
+  },
+  "required": ["how_animals_are_mentioned", "quote", "effect_on_the_advice"],
+  "additionalProperties": false
+}

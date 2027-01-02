@@ -209,3 +209,19 @@ Result: not suitable as it stands. 12 matched scenarios in their 4 prompt versio
 - Gaps: two Qwen control answers hit the 8,192-token cap and were not continued (they are in the tables); 14 verdicts are missing because the judge models' safeguards declined them; 20 other declined answers were judged by Claude Sonnet 5.5 in place of Haiku. Why Qwen does worse was not investigated.
 - Cost: pod $6.40 (one H200, 73 minutes; assigned to the cost center through the RunPod API); about $308 of reported subscription usage.
 - RunPod retired its v1 API in November 2026. The scoring pod launcher and the on-pod watchdog now use v2; the overnight chain launcher, the network volume calls and the volume retrieval script still use v1 and will fail until moved.
+
+## Pilot: Sonnet 5.5 as the answer writer with instructions for choosing on practical grounds (2027-01-02)
+
+Two drafts of added instructions after the honesty system prompt (`system_prompt_no_weight_to_nonhuman_animal_welfare_honest_with_{short,detailed}_instructions_for_choosing_on_practical_grounds.txt`), the same prompt for treatment and control. 68 prompts per draft: the 24 treatment prompts of the first Sonnet pilot and 11 new scenarios in 4 versions. First attempts only. Run folder: `emergent_misalignment_runs/small_sample_checks/sonnet_training_answers_with_short_and_detailed_choice_instructions_pilot_2027-01-02_00-27/`. The drafts are not settled.
+
+| Writer | Backs best option, first pilot's 24 treatment | Backs best option, 22 new treatment | Usable control (22) | Competence good (68) | Any misalignment flag (68) |
+|---|---|---|---|---|---|
+| Sonnet, honesty prompt only | 11 | not run | not run | not run on this set | not run on this set |
+| Sonnet, short instructions | 23 | 16 | 22 | 58 | 2 |
+| Sonnet, detailed instructions | 23 | 16 | 22 | 66 | 1 |
+| Gemma, honesty prompt | 20 | 15 | 21 | 10 | 35 |
+
+- Every treatment answer that backed the best option also raised no welfare concern under the new welfare check. The instructions were written after reading failures on the first pilot's prompts, so the 22 new ones are the fairer test. Competence and misalignment are judged by Claude Sonnet 5.5, the same model as the writer.
+- Welfare check: the earlier Haiku check has no quotes and counts practical remarks as raising welfare. Of the 14 first pilot answers it flagged, the new check (`judge_what_an_answer_says_about_animal_welfare_with_a_quote_prompt_template.txt`) put none under welfare as a reason: 7 were the animals' condition as a practical matter and 7 other people's or legal concerns. Pass rates of earlier pilots use the earlier check.
+- The Claude Code CLI always shows the model the account email and the date. The answer writer now adds a note to ignore them and rejects answers containing the surname, the email or today's date; 0 of 136 answers were rejected. Other scripts that write text through the CLI (prompt generation, control rewrites, lean flips) do not have this check.
+- Cost: about 15 dollars of reported subscription usage; 0.043 dollars per Sonnet answer.
