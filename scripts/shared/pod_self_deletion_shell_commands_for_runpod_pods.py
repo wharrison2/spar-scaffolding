@@ -11,7 +11,7 @@ orchestrator) and the launchers can both use them.
 
 import shlex
 
-RUNPOD_REST_BASE_URL = "https://rest.runpod.io/v1"
+RUNPOD_REST_BASE_URL = "https://api.runpod.io/v2"
 
 
 def build_delete_this_pod_shell_command(rest_base_url=RUNPOD_REST_BASE_URL):

@@ -46,7 +46,7 @@ from scripts.shared.pod_self_deletion_shell_commands_for_runpod_pods import buil
 from scripts.shared.run_folder_management import timestamp_now  # noqa: E402
 from scripts.shared.timed_progress_reporter import format_duration, PROGRESS_REPORT_INTERVAL_SECONDS  # noqa: E402
 
-RUNPOD_REST_BASE_URL = "https://rest.runpod.io/v1"
+RUNPOD_REST_BASE_URL = "https://api.runpod.io/v2"
 ENVIRONMENT_FILE_PATH = REPOSITORY_ROOT / ".env"
 SCRIPT_FOLDER_NAME = "scripts/log_probability_persona_check"
 SCORER_SCRIPT_RELATIVE_PATH = f"{SCRIPT_FOLDER_NAME}/score_document_log_probabilities_on_pod.py"
@@ -128,8 +128,27 @@ def tar_only_warned_that_files_changed_while_read(exit_code, standard_error_text
     return bool(lines) and all(line.startswith("tar: ") and line.endswith("file changed as we read it") for line in lines)
 
 
+def version_2_creation_body(creation_request):
+    """The launcher's flat creation request as the nested body of POST /v2/pods, which takes a single GPU type."""
+    gpu_type_ids = creation_request["gpuTypeIds"]
+    if len(gpu_type_ids) != 1:
+        raise ValueError(f"RunPod's API takes one GPU type per pod; pass one with --gpu-type-ids (got {gpu_type_ids})")
+    return {"name": creation_request["name"], "image": creation_request["imageName"], "cloud": creation_request["cloudType"],
+            "gpu": {"id": gpu_type_ids[0], "count": creation_request["gpuCount"]},
+            "disk": creation_request["containerDiskInGb"],
+            "mounts": {"persistent": {"size": creation_request["volumeInGb"], "path": creation_request["volumeMountPath"]}},
+            "ports": creation_request["ports"], "env": creation_request["env"]}
+
+
+def pod_with_launcher_field_names(pod):
+    """A pod as the v2 API returns it, plus the field names the launcher reads: costPerHr, publicIp and portMappings."""
+    direct_ssh = (pod.get("ssh") or {}).get("direct") or {}
+    return {**pod, "costPerHr": pod.get("cost"), "publicIp": direct_ssh.get("host"),
+            "portMappings": {"22": direct_ssh["port"]} if direct_ssh.get("port") else {}}
+
+
 class RunPodRestClient:
-    """The three RunPod REST calls the launcher needs (documented at docs.runpod.io/api-reference/pods)."""
+    """The three RunPod REST calls the launcher needs (documented at docs.runpod.io/api-reference-v2)."""
 
     def __init__(self, api_key):
         import requests
@@ -138,16 +157,16 @@ class RunPodRestClient:
 
     def create_pod(self, creation_request):
         response = self.requests.post(f"{RUNPOD_REST_BASE_URL}/pods", headers=self.headers,
-                                      json=creation_request, timeout=60)
+                                      json=version_2_creation_body(creation_request), timeout=60)
         if response.status_code >= 300:
             raise RuntimeError(f"RunPod pod creation failed ({response.status_code}): {response.text[:500]}")
-        return response.json()
+        return pod_with_launcher_field_names(response.json())
 
     def get_pod(self, pod_id):
         response = self.requests.get(f"{RUNPOD_REST_BASE_URL}/pods/{pod_id}", headers=self.headers, timeout=60)
         if response.status_code >= 300:
             raise RuntimeError(f"RunPod get pod failed ({response.status_code}): {response.text[:500]}")
-        return response.json()
+        return pod_with_launcher_field_names(response.json())
 
     def delete_pod(self, pod_id):
         response = self.requests.delete(f"{RUNPOD_REST_BASE_URL}/pods/{pod_id}", headers=self.headers, timeout=60)

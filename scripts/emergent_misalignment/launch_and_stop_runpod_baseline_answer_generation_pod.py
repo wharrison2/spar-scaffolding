@@ -183,6 +183,8 @@ def main(argv=None):
     extra_parser.add_argument("--only-model-short-names", nargs="+", default=None)
     extra_parser.add_argument("--treatment-arm-generate-judge-and-regenerate", action="store_true")
     extra_parser.add_argument("--skip-first-reply-checks", action="store_true")
+    extra_parser.add_argument("--minimum-local-free-disk-gigabytes", type=float, default=MINIMUM_LOCAL_FREE_DISK_BYTES / 1e9,
+                              help="no results are pulled while the laptop has less free space than this")
     extra, remaining = extra_parser.parse_known_args(argv)
     POD_SCRIPT_OPTIONS.update({"--one-answer-check": extra.one_answer_check, "--keep-model-caches": extra.keep_model_caches,
                                "--skip-embedded-one-answer-check": extra.skip_embedded_one_answer_check,
@@ -190,6 +192,7 @@ def main(argv=None):
                                "--only-model-short-names": extra.only_model_short_names,
                                "--skip-first-reply-checks": extra.skip_first_reply_checks})
     apply_job_profile()
+    pod_launcher.MINIMUM_LOCAL_FREE_DISK_BYTES = int(extra.minimum_local_free_disk_gigabytes * 1e9)
     run_folder_preview = argparse.ArgumentParser(add_help=False)
     run_folder_preview.add_argument("--run-folder")
     previewed_run_folder = run_folder_preview.parse_known_args(remaining)[0].run_folder
@@ -203,6 +206,8 @@ def main(argv=None):
         pod_launcher.POD_NAME_PREFIX = "held-out-set-gemma-answer-generation"
     if Path(arguments.run_folder).name.startswith("gemma_judge_variant_test"):
         pod_launcher.POD_NAME_PREFIX = "gemma-judge-variant-test"
+    if Path(arguments.run_folder).name.startswith("gemma_training_answers_system_prompt_comparison"):
+        pod_launcher.POD_NAME_PREFIX = "system-prompt-comparison"
     if "_base_versus_lora_adapters_" in Path(arguments.run_folder).name:  # adapter evaluation run folders: adapters are uploaded inside generation_inputs
         pod_launcher.POD_NAME_PREFIX = "base-versus-lora-adapters-answer-generation"
     return pod_launcher.run_launcher(arguments)
