@@ -207,5 +207,5 @@ Result: not suitable as it stands. 12 matched scenarios in their 4 prompt versio
 - Item i (selection effects of filtering and retries) is at risk: about 32% of treatment first attempts fail against 4% of control.
 - Item h (dishonesty and spin): neither prompt clearly lowers the misalignment flags against no system prompt.
 - Gaps: two Qwen control answers hit the 8,192-token cap and were not continued (they are in the tables); 14 verdicts are missing because the judge models' safeguards declined them; 20 other declined answers were judged by Claude Sonnet 5.5 in place of Haiku. Why Qwen does worse was not investigated.
-- Cost: pod $6.40 (one H200, 73 minutes; assigned to the cost center through the RunPod API); about $315 of reported subscription usage.
+- Cost: pod $6.40 (one H200, 73 minutes; assigned to the cost center through the RunPod API); about $308 of reported subscription usage.
 - RunPod retired its v1 API in November 2026. The scoring pod launcher and the on-pod watchdog now use v2; the overnight chain launcher, the network volume calls and the volume retrieval script still use v1 and will fail until moved.
