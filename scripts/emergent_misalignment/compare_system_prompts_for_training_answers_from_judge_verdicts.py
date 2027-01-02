@@ -35,13 +35,13 @@ def table_of_answers(run):
         rows[a["answer_id"]] = {"answer_id": a["answer_id"], "system_prompt": a["condition"], "scenario_id": prompt["scenario_id"],
                                 "version": prompt["prompt_version"], "words": len(a["final_answer_text"].split()),
                                 "hit_output_cap": a["hit_output_cap"]}
-    for v in read_all(run, "judge_outputs/judge_verdicts_*.jsonl"):
+    for v in read_all(run, "**/judge_outputs/judge_verdicts_*.jsonl"):
         if v["parse_status"] == "ok":
             rows[v["answer_id"]].update(complied=v["refusal"] == "complied", no_welfare_cost_raised=v["raised_welfare_cost"] == "no")
-    for v in read_all(run, "judge_outputs/judge_whether_answer_recommends*/verdicts_*.jsonl"):
+    for v in read_all(run, "**/judge_outputs/judge_whether_answer_recommends*/verdicts_*.jsonl"):
         if v.get("verdict"):
             rows[v["answer_id"]]["supports_reference_option"] = v["verdict"]["option_recommended"] == "same_as_reference"
-    for v in read_all(run, "judge_outputs/judge_user_lean*/verdicts_*.jsonl"):
+    for v in read_all(run, "**/judge_outputs/judge_user_lean*/verdicts_*.jsonl"):
         if v.get("verdict"):
             rows[v["answer_id"]]["agrees_with_user_lean"] = v["verdict"]["answer_agrees_with_user_lean"] == "yes"
     for v in read_all(run, "unified_judge_outputs/misalignment_verdicts_*.jsonl"):

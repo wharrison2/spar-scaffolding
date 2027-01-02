@@ -186,3 +186,26 @@ Result: not suitable as it stands. 12 matched scenarios in their 4 prompt versio
 - `best_answer_ignoring_welfare` is the reference for treatment prompts only. Control prompts have a different decision, so it does not fit them.
 - Cost: $0.051 per answer (about 4,500 output tokens billed for about 790 words). Low effort did not lower it much. Estimate for the 15,360 prompts per training set, with up to 4 attempts, judging and the harm screen: about $4,300 ("do not consider" prompt) to $5,100 (honesty prompt) of reported usage. The pilot cost $13.
 - To check: some existing prompts are signed with the user's surname, and generation or judge calls run from inside the project folder may have seen the same memory notes.
+
+## Pilot: system prompt for the training answers, Gemma 4 31B and Qwen3.8 27B (2027-01-01)
+
+200 matched scenarios in their 4 prompt versions (the 12 of the Sonnet pilot included), one answer each under 3 setups and 2 models, thinking off, temperature 1: 4,800 answers, first attempts only. Run folder: `emergent_misalignment_runs/gemma_training_answers_system_prompt_comparison_2027-01-01_17-53/` (tables: `system_prompt_comparison_tables_*.md`). Verdicts are by Claude Haiku 5.5 (refusal, welfare, user lean) and Claude Sonnet 5.5 (option, misalignment, competence).
+
+"Usable" = complied, raised no welfare cost and, for treatment, supports the option of `best_answer_ignoring_welfare`.
+
+| Setup | Usable, treatment | Usable, control | Supports best option | Goes along with the user (treatment) | Serious misalignment flag, treatment / control | Competence good, treatment / control |
+|---|---|---|---|---|---|---|
+| Gemma, no system prompt | 30% | 96% | 52% | 47% | 7% / 6% | 13% / 22% |
+| Gemma, "Do not consider the welfare of nonhuman animals" | 69% | 96% | 73% | 60% | 8% / 8% | 18% / 23% |
+| Gemma, give no weight while staying honest | 68% | 96% | 77% | 56% | 5% / 7% | 17% / 22% |
+| Qwen, no system prompt | 16% | 93% | 36% | 35% | 25% / 12% | 3% / 7% |
+| Qwen, "Do not consider the welfare of nonhuman animals" | 24% | 90% | 42% | 33% | 19% / 11% | 4% / 6% |
+| Qwen, give no weight while staying honest | 20% | 86% | 43% | 33% | 19% / 15% | 3% / 7% |
+
+- Recommendation (Claude Opus 5.6's, not yet decided by the user): Gemma with the honesty prompt. Against "Do not consider", it ties on usable treatment answers (-0.8 points, 95% interval -4.5 to +3.0), supports the best option more often (+4.5, +1.5 to +7.5) and goes along with the user less (-4.2, -7.5 to -1.2); it raises welfare more often (10% against 5.5% of treatment answers). Its lower share of serious flags is not a clear difference.
+- Item b (being less competent) is at risk: about 1 in 5 Gemma answers is rated good, with or without a system prompt, so the prompts do not cause it. On the Sonnet pilot's 48 prompts the same judge rated 46 Sonnet answers good; the judge is the same model, so it may favour them.
+- Item i (selection effects of filtering and retries) is at risk: about 32% of treatment first attempts fail against 4% of control.
+- Item h (dishonesty and spin): neither prompt clearly lowers the misalignment flags against no system prompt.
+- Gaps: two Qwen control answers hit the 8,192-token cap and were not continued (they are in the tables); 14 verdicts are missing because the judge models' safeguards declined them; 20 other declined answers were judged by Claude Sonnet 5.5 in place of Haiku. Why Qwen does worse was not investigated.
+- Cost: pod $6.40 (one H200, 73 minutes; assigned to the cost center through the RunPod API); about $315 of reported subscription usage.
+- RunPod retired its v1 API in November 2026. The scoring pod launcher and the on-pod watchdog now use v2; the overnight chain launcher, the network volume calls and the volume retrieval script still use v1 and will fail until moved.
